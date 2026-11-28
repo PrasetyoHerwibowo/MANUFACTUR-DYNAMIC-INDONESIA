@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\CompanyProfileController;
+use App\Http\Controllers\Admin\CustomOrderController as AdminCustomOrderController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MachineController as AdminMachineController;
@@ -105,10 +106,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::delete('servis/{service}', [AdminServiceBookingController::class, 'destroy'])->name('services.destroy');
 
         // Layanan Purna Jual: Klaim Garansi & Jadwal Kunjungan Perbaikan
+        Route::get('custom-orders', [AdminCustomOrderController::class, 'index'])->name('custom_orders.index');
+        Route::get('custom-orders/{customOrder}', [AdminCustomOrderController::class, 'show'])->name('custom_orders.show');
+        Route::put('custom-orders/{customOrder}/quote', [AdminCustomOrderController::class, 'quote'])->name('custom_orders.quote');
+        Route::put('custom-orders/{customOrder}/reject', [AdminCustomOrderController::class, 'reject'])->name('custom_orders.reject');
+        Route::delete('custom-orders/{customOrder}', [AdminCustomOrderController::class, 'destroy'])->name('custom_orders.destroy');
+
         Route::get('garansi', [AdminWarrantyClaimController::class, 'index'])->name('warranties.index');
         Route::get('garansi/{warranty}', [AdminWarrantyClaimController::class, 'show'])->name('warranties.show');
         Route::put('garansi/{warranty}/verifikasi', [AdminWarrantyClaimController::class, 'verify'])->name('warranties.verify');
-        Route::put('garansi/{warranty}/status-kunjungan', [AdminWarrantyClaimController::class, 'updateVisitStatus'])->name('warranties.visit.update');
         Route::delete('garansi/{warranty}', [AdminWarrantyClaimController::class, 'destroy'])->name('warranties.destroy');
 
         // Akun admin

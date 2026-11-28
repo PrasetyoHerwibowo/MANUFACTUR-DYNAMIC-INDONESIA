@@ -434,7 +434,7 @@
         $contactWa = preg_replace('/[^0-9]/', '', (string) $company->whatsapp);
         $contactPhone = preg_replace('/[^0-9+]/', '', (string) $company->phone);
         $fullAddress = trim(($company->address ? $company->address . ', ' : '') . ($company->city ?? ''), ', ');
-        $mapsSearchUrl = 'https://www.google.com/maps/search/?api=1&query=' . urlencode($fullAddress ?: 'Malang, Jawa Timur');
+        $mapsSearchUrl = 'https://www.google.com/maps/search/?api=1&query=' . urlencode($fullAddress ?: 'Kali Oktak, Karangrejo, Sumbersari, Kabupaten Jember, Jawa Timur');
     @endphp
     <section class="kontak-lokasi-section bg-stone-50 dark:bg-zinc-900/40" id="kontak-lokasi" style="padding-top: 50px; padding-bottom: 70px;">
         <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -458,10 +458,10 @@
                                     Alamat Kantor &amp; Workshop
                                 </span>
                                 <h3 class="text-base sm:text-lg font-bold text-stone-900 dark:text-white leading-snug">
-                                    {{ $company->address ?: 'Jl. Industri Raya No. 88, Karangploso' }}
+                                    {{ $company->address ?: 'Kali Oktak, Karangrejo, Sumbersari / Perum Jember Permai 2' }}
                                 </h3>
                                 <p class="text-xs sm:text-sm text-stone-500 dark:text-zinc-400 mt-1">
-                                    {{ $company->city ?: 'Kabupaten Malang, Jawa Timur' }}
+                                    {{ $company->city ?: 'Kabupaten Jember, Jawa Timur' }}
                                 </p>
 
                                 <div class="mt-4 pt-3 flex flex-wrap items-center gap-2">
@@ -565,7 +565,7 @@
                         @if ($company->map_embed)
                             {!! $company->map_embed !!}
                         @else
-                            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d126438.33878193836!2d112.5617424!3d-7.9786395!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd6282206340f29%3A0x3027a76e352bea0!2sMalang%2C%20Kota%20Malang%2C%20Jawa%20Timur!5e0!3m2!1sid!2sid!4v1700000000000!5m2!1sid!2sid"
+                            <iframe src="https://maps.google.com/maps?q=Kali%20Oktak%2C%20Karangrejo%2C%20Sumbersari%2C%20Kabupaten%20Jember%2C%20Jawa%20Timur&t=&z=14&ie=UTF8&iwloc=&output=embed"
                                     allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                         @endif
                     </div>

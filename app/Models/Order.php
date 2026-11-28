@@ -35,6 +35,8 @@ class Order extends Model
     protected $fillable = [
         'customer_id',
         'order_code',
+        'is_custom',
+        'custom_order_id',
         'serial_number',
         'warranty_period_months',
         'warranty_expiry_date',
@@ -53,6 +55,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'is_custom' => 'boolean',
         'total_amount' => 'decimal:2',
         'dp_amount' => 'decimal:2',
         'pelunasan_amount' => 'decimal:2',
@@ -94,6 +97,11 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function customOrder(): BelongsTo
+    {
+        return $this->belongsTo(CustomOrder::class, 'custom_order_id');
     }
 
     public function items(): HasMany

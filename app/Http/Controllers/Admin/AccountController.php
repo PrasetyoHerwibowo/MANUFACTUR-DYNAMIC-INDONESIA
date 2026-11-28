@@ -49,13 +49,25 @@ class AccountController extends Controller
                 ImageUploader::delete($oldAvatar);
             }
 
-            // Sinkronkan nomor telepon ke profil perusahaan jika diisi / diubah di pengaturan akun
+            // Sinkronkan nomor telepon ke profil perusahaan (phone & whatsapp) jika diubah di pengaturan akun
             if (array_key_exists('phone', $validated)) {
                 $company = \App\Models\CompanyProfile::first();
+                $normalizedWa = \App\Http\Controllers\Api\CompanyInfoApiController::normalizeWhatsapp($validated['phone']);
                 if ($company) {
-                    $company->update(['phone' => $validated['phone']]);
-                    \App\Support\Site::flush();
+                    $company->update([
+                        'phone' => $validated['phone'],
+                        'whatsapp' => $normalizedWa ?: $company->whatsapp,
+                    ]);
+                } else {
+                    \App\Models\CompanyProfile::create([
+                        'name' => \App\Models\CompanyProfile::DEFAULT_NAME,
+                        'address' => \App\Models\CompanyProfile::DEFAULT_ADDRESS,
+                        'city' => \App\Models\CompanyProfile::DEFAULT_CITY,
+                        'phone' => $validated['phone'],
+                        'whatsapp' => $normalizedWa,
+                    ]);
                 }
+                \App\Support\Site::flush();
             }
 
             return redirect()

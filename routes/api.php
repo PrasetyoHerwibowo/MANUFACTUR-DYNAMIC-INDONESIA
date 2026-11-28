@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CompanyInfoApiController;
+use App\Http\Controllers\Api\CustomOrderApiController;
+use App\Http\Controllers\Api\CustomerAddressApiController;
 use App\Http\Controllers\Api\MachineApiController;
 use App\Http\Controllers\Api\OrderApiController;
 use App\Http\Controllers\Api\PaymentApiController;
@@ -20,6 +23,9 @@ use Illuminate\Support\Facades\Route;
 // ==========================================
 
 // Catalog Mesin & Kategori (Halaman Home Mobile App)
+Route::get('/company-info', [CompanyInfoApiController::class, 'show']);
+Route::get('/addresses', [CustomerAddressApiController::class, 'index']);
+Route::post('/addresses', [CustomerAddressApiController::class, 'store']);
 Route::get('/machines', [MachineApiController::class, 'index']);
 Route::get('/machines/{id}', [MachineApiController::class, 'show']);
 Route::get('/categories', [MachineApiController::class, 'categories']);
@@ -39,14 +45,18 @@ Route::get('/orders/{id}/invoice', [OrderApiController::class, 'invoice']);
 // Log Transaksi Pembayaran
 Route::get('/payments', [PaymentApiController::class, 'index']);
 
+// Custom Order (RFQ - harga penawaran ditetapkan admin)
+Route::get('/custom-orders', [CustomOrderApiController::class, 'index']);
+Route::post('/custom-orders', [CustomOrderApiController::class, 'store']);
+Route::post('/custom-orders/{id}/accept', [CustomOrderApiController::class, 'accept']);
+Route::post('/custom-orders/{id}/reject', [CustomOrderApiController::class, 'reject']);
+
 // Layanan Servis & Garansi (Dapat diakses oleh Customer B2B)
 Route::get('/services/my-machines', [ServiceApiController::class, 'myMachines']);
 Route::get('/services/bookings', [ServiceApiController::class, 'listBookings']);
 Route::post('/services/bookings', [ServiceApiController::class, 'bookingService']);
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/services/warranty-claims', [WarrantyClaimApiController::class, 'index']);
-    Route::post('/services/warranty-claims', [WarrantyClaimApiController::class, 'store']);
-});
+Route::get('/services/warranty-claims', [WarrantyClaimApiController::class, 'index']);
+Route::post('/services/warranty-claims', [WarrantyClaimApiController::class, 'store']);
 
 // Autentikasi Pengguna & Aktivasi Akun (Rate Limited untuk mencegah brute force)
 Route::middleware('throttle:15,1')->group(function () {

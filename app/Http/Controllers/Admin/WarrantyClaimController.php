@@ -163,55 +163,6 @@ class WarrantyClaimController extends Controller
     }
 
     /**
-     * Perbarui status kunjungan teknisi garansi (misal: teknisi otw, pengerjaan, selesai).
-     */
-    public function updateVisitStatus(Request $request, WarrantyClaim $warranty): RedirectResponse
-    {
-        $validated = $request->validate([
-            'status' => ['required', 'string', 'in:' . implode(',', array_keys(WarrantyClaim::statusLabels()))],
-            'response_notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        try {
-            $stageNotes = [
-                WarrantyClaim::STATUS_DISETUJUI => 'Klaim telah disetujui dan bukti dinyatakan valid.',
-                WarrantyClaim::STATUS_KUNJUNGAN_DIJADWALKAN => 'Kunjungan teknisi telah dijadwalkan.',
-                WarrantyClaim::STATUS_TEKNISI_OTW => 'Teknisi sedang dalam perjalanan menuju lokasi.',
-                WarrantyClaim::STATUS_DALAM_PERBAIKAN => 'Teknisi sedang melakukan perbaikan mesin.',
-                WarrantyClaim::STATUS_SELESAI => 'Perbaikan garansi telah selesai.',
-            ];
-            $transitions = [
-                WarrantyClaim::STATUS_DISETUJUI => [WarrantyClaim::STATUS_KUNJUNGAN_DIJADWALKAN],
-                WarrantyClaim::STATUS_KUNJUNGAN_DIJADWALKAN => [WarrantyClaim::STATUS_TEKNISI_OTW, WarrantyClaim::STATUS_DALAM_PERBAIKAN],
-                WarrantyClaim::STATUS_TEKNISI_OTW => [WarrantyClaim::STATUS_DALAM_PERBAIKAN],
-                WarrantyClaim::STATUS_DALAM_PERBAIKAN => [WarrantyClaim::STATUS_SELESAI],
-            ];
-            if (!in_array($validated['status'], $transitions[$warranty->status] ?? [], true)) {
-                return back()->with('error', 'Perubahan status tidak sesuai alur penanganan klaim.');
-            }
-            $warranty->update(array_filter([
-                'status' => $validated['status'],
-                'response_notes' => filled($validated['response_notes'] ?? null)
-                    ? $validated['response_notes']
-                    : ($stageNotes[$validated['status']] ?? $warranty->response_notes),
-            ]));
-
-            Cache::forget('admin_pending_warranties_count');
-            Cache::forget('admin_warranties_stats');
-            if ($warranty->user_id) {
-                Cache::forget("api_warranty_claims_user_{$warranty->user_id}");
-            }
-
-            return redirect()->route('admin.warranties.show', $warranty)
-                ->with('status', 'Status penanganan garansi berhasil diperbarui ke: ' . $warranty->statusLabel());
-        } catch (Throwable $e) {
-            Log::error('WarrantyClaimController@updateVisitStatus error: ' . $e->getMessage());
-
-            return back()->with('error', 'Gagal memperbarui status: ' . $e->getMessage());
-        }
-    }
-
-    /**
      * Hapus berkas klaim garansi.
      */
     public function destroy(WarrantyClaim $warranty): RedirectResponse

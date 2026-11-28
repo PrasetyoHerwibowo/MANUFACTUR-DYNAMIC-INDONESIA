@@ -91,4 +91,42 @@ class WarrantyClaimApiTest extends TestCase
                 'purchase_date' => now()->toDateString(), 'damage_description' => 'Kerusakan baru.',
             ])->assertCreated();
     }
+
+    public function test_guest_b2b_mobile_session_can_submit_claim_and_admin_can_view_it(): void
+    {
+        $customer = Customer::create([
+            'customer_code' => 'CUS-TEST-004', 'name' => 'Uyeejsks', 'email' => 'uyeejsks@client.manufaktur.id',
+            'phone' => '+62 812-9876-5432', 'company' => 'Mitra Uyeejsks',
+        ]);
+        $order = Order::create([
+            'customer_id' => $customer->id, 'order_code' => 'ORD-20261117-0001',
+            'serial_number' => 'SN-2026-MDIFM500-DW0F', 'warranty_period_months' => 24,
+            'total_amount' => 100000, 'status' => Order::STATUS_LUNAS,
+        ]);
+
+        $this->postJson('/api/services/warranty-claims', [
+            'serial_number' => 'SN-2026-MDIFM500-DW0F',
+            'purchase_date' => '2026-11-17',
+            'damage_description' => 'hdksjsksjsjsh',
+        ])->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.serial_number', 'SN-2026-MDIFM500-DW0F');
+
+        $this->assertDatabaseHas('warranty_claims', [
+            'customer_id' => $customer->id,
+            'order_id' => $order->id,
+            'serial_number' => 'SN-2026-MDIFM500-DW0F',
+            'status' => 'dalam_peninjauan',
+        ]);
+
+        $this->getJson('/api/services/warranty-claims')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->get('/admin/garansi')
+            ->assertOk()
+            ->assertSee('SN-2026-MDIFM500-DW0F');
+    }
 }

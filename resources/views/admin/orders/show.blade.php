@@ -84,7 +84,14 @@
     <div class="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Kode Purchase Order (PO)</p>
-            <h2 class="font-mono text-2xl font-bold text-gray-800 dark:text-white">{{ $order->order_code }}</h2>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="font-mono text-2xl font-bold text-gray-800 dark:text-white">{{ $order->order_code }}</h2>
+                @if ($order->is_custom)
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-purple-300 bg-purple-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-purple-800 dark:border-purple-700 dark:bg-purple-900/40 dark:text-purple-300">
+                        <i class="fas fa-sliders-h text-[10px]"></i> Custom Order
+                    </span>
+                @endif
+            </div>
 
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <x-admin.status-badge :status="$order->status" />

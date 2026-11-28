@@ -34,25 +34,52 @@ class CompanyProfile extends Model
         'youtube',
     ];
 
+    public const DEFAULT_NAME = 'PT Manufactur Dynamic Indonesia';
+    public const DEFAULT_ADDRESS = 'Kali Oktak, Karangrejo, Sumbersari / Perum Jember Permai 2';
+    public const DEFAULT_CITY = 'Kabupaten Jember, Jawa Timur';
+
     /**
      * Nilai default agar tampilan website tetap rapi walau data belum diisi admin.
      *
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'name' => 'PT Manufactur Dynamic Indonesia',
+        'name' => self::DEFAULT_NAME,
         'tagline' => 'Spesialis Perancangan & Produksi Mesin Pengolahan Kopi dan Kakao',
         'email' => 'info@manufacturdynamic.co.id',
-        'city' => 'Malang, Jawa Timur',
+        'address' => self::DEFAULT_ADDRESS,
+        'city' => self::DEFAULT_CITY,
     ];
 
     public function getPhoneAttribute(?string $value): ?string
     {
+        $adminPhone = \App\Models\User::query()
+            ->where('role', \App\Models\User::ROLE_ADMIN)
+            ->whereNotNull('phone')
+            ->where('phone', '!=', '')
+            ->value('phone');
+
+        if (filled($adminPhone)) {
+            return $adminPhone;
+        }
+
         if (filled($value)) {
             return $value;
         }
 
         return \App\Models\User::query()->whereNotNull('phone')->value('phone');
+    }
+
+    public function getWhatsappAttribute(?string $value): ?string
+    {
+        $phone = $this->phone;
+        if (filled($phone)) {
+            return \App\Http\Controllers\Api\CompanyInfoApiController::normalizeWhatsapp($phone);
+        }
+
+        return filled($value)
+            ? \App\Http\Controllers\Api\CompanyInfoApiController::normalizeWhatsapp($value)
+            : null;
     }
 
     public function logoUrl(): ?string

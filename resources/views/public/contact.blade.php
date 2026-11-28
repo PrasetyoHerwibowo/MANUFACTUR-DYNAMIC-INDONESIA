@@ -1148,7 +1148,7 @@
         $wa = preg_replace('/[^0-9]/', '', (string) ($company->whatsapp ?? ''));
         $cleanPhone = preg_replace('/[^0-9+]/', '', (string) ($company->phone ?? ''));
         $fullAddress = trim(($company->address ? $company->address . ', ' : '') . ($company->city ?? ''), ', ');
-        $mapsSearchUrl = 'https://www.google.com/maps/search/?api=1&query=' . urlencode($fullAddress ?: 'PT Manufactur Dynamic Indonesia Malang');
+        $mapsSearchUrl = 'https://www.google.com/maps/search/?api=1&query=' . urlencode($fullAddress ?: 'Kali Oktak, Karangrejo, Sumbersari, Kabupaten Jember, Jawa Timur');
         $prefilledMachine = request('mesin');
     @endphp
 
@@ -1425,7 +1425,7 @@
                     @if ($company->map_embed)
                         {!! $company->map_embed !!}
                     @else
-                        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d126438.33878193836!2d112.5617424!3d-7.9786395!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd6282206340f29%3A0x3027a76e352bea0!2sMalang%2C%20Kota%20Malang%2C%20Jawa%20Timur!5e0!3m2!1sid!2sid!4v1700000000000!5m2!1sid!2sid"
+                        <iframe src="https://maps.google.com/maps?q=Kali%20Oktak%2C%20Karangrejo%2C%20Sumbersari%2C%20Kabupaten%20Jember%2C%20Jawa%20Timur&t=&z=14&ie=UTF8&iwloc=&output=embed"
                                 allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Peta Lokasi Workshop {{ $company->name }}"></iframe>
                     @endif
                 </div>
@@ -1433,7 +1433,7 @@
                 <div class="map-footer-bar">
                     <div class="map-footer-info">
                         <i class="fas fa-map-location-dot"></i>
-                        <span>{{ $fullAddress ?: 'Malang, Jawa Timur, Indonesia' }}</span>
+                        <span>{{ $fullAddress ?: 'Kali Oktak, Karangrejo, Sumbersari / Perum Jember Permai 2, Kabupaten Jember, Jawa Timur' }}</span>
                     </div>
                     <a href="{{ $mapsSearchUrl }}" target="_blank" rel="noopener noreferrer" class="btn-open-gmaps">
                         <span>Buka di Google Maps</span>

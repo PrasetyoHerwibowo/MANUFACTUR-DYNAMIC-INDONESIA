@@ -141,10 +141,17 @@
                             </td>
 
                             <td class="px-5 py-3.5">
-                                <a href="{{ route('admin.orders.show', $order) }}"
-                                   class="font-mono text-xs font-bold text-gray-800 transition hover:text-coffee-600 dark:text-gray-100 dark:hover:text-coffee-400">
-                                    {{ $order->order_code }}
-                                </a>
+                                <div class="flex flex-col gap-1">
+                                    <a href="{{ route('admin.orders.show', $order) }}"
+                                       class="font-mono text-xs font-bold text-gray-800 transition hover:text-coffee-600 dark:text-gray-100 dark:hover:text-coffee-400">
+                                        {{ $order->order_code }}
+                                    </a>
+                                    @if ($order->is_custom)
+                                        <span class="inline-flex w-fit items-center gap-1 rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
+                                            <i class="fas fa-sliders-h text-[9px]"></i> Custom Order
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="px-5 py-3.5">

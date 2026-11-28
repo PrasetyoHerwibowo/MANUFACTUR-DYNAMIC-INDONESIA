@@ -18,7 +18,8 @@ class MediaUploader
 
     /**
      * Simpan file foto/video bukti klaim garansi.
-     * Menerima UploadedFile atau Base64 string dengan batasan maksimal 25 MB.
+     * Menerima UploadedFile dengan batasan maksimal 25 MB.
+     * Upload ke Supabase Storage sebagai primary; fallback ke lokal jika gagal.
      *
      * @return array{path: string, file_type: string, filename: string}|null
      */
@@ -48,8 +49,8 @@ class MediaUploader
         }
 
         $isJpeg = strncmp($header, "\xFF\xD8\xFF", 3) === 0;
-        $isPng = strncmp($header, "\x89PNG\r\n\x1a\n", 8) === 0;
-        $isMp4 = strlen($header) >= 8 && substr($header, 4, 4) === 'ftyp';
+        $isPng  = strncmp($header, "\x89PNG\r\n\x1a\n", 8) === 0;
+        $isMp4  = strlen($header) >= 8 && substr($header, 4, 4) === 'ftyp';
 
         if (in_array($extension, ['jpg', 'jpeg'], true) && ! $isJpeg) {
             throw new \InvalidArgumentException('Berkas foto JPG tidak valid atau telah dimanipulasi.');
@@ -65,13 +66,43 @@ class MediaUploader
         }
 
         $isMp4Final = $isMp4 || in_array($extension, self::VIDEO_EXTENSIONS, true);
-        $fileType = $isMp4Final ? 'video' : 'image';
+        $fileType   = $isMp4Final ? 'video' : 'image';
+        $mimeType   = $isMp4Final ? 'video/mp4' : ($isPng ? 'image/png' : 'image/jpeg');
 
         $safeName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
-        $safeName = Str::limit($safeName ?: ($isMp4 ? 'video_kerusakan' : 'bukti_kerusakan'), 40, '');
+        $safeName = Str::limit($safeName ?: ($isMp4Final ? 'video_kerusakan' : 'bukti_kerusakan'), 40, '');
         $filename = $safeName . '_' . time() . '_' . Str::lower(Str::random(6)) . '.' . $extension;
 
-        // 1. Simpan salinan lokal di public/uploads/{folder} agar selalu dapat diakses seketika
+        // 1. Upload ke Supabase Storage (primary)
+        try {
+            /** @var SupabaseStorageService $supabase */
+            $supabase = app(SupabaseStorageService::class);
+
+            if ($supabase->isConfigured()) {
+                $binaryContent = file_get_contents($file->getRealPath());
+                $supabaseUrl   = $supabase->uploadRaw($binaryContent, $filename, $mimeType, $folder);
+
+                if ($supabaseUrl) {
+                    return [
+                        'path'      => $supabaseUrl,
+                        'file_type' => $fileType,
+                        'filename'  => $filename,
+                    ];
+                }
+
+                Log::warning('MediaUploader: Supabase uploadRaw returned null, falling back to local storage.', [
+                    'filename' => $filename,
+                    'folder'   => $folder,
+                ]);
+            }
+        } catch (Throwable $e) {
+            Log::warning('MediaUploader: Supabase upload failed, falling back to local storage.', [
+                'error'    => $e->getMessage(),
+                'filename' => $filename,
+            ]);
+        }
+
+        // 2. Fallback: simpan lokal di public/uploads/{folder}
         $localDir = public_path('uploads/' . trim($folder, '/'));
         if (! file_exists($localDir)) {
             @mkdir($localDir, 0755, true);
@@ -79,19 +110,16 @@ class MediaUploader
 
         try {
             $file->move($localDir, $filename);
-            $localUrl = asset('uploads/' . trim($folder, '/') . '/' . $filename);
+            $finalPath = asset('uploads/' . trim($folder, '/') . '/' . $filename);
         } catch (Throwable $e) {
-            Log::error('MediaUploader move error: ' . $e->getMessage());
-            $localUrl = null;
+            Log::error('MediaUploader: local fallback move failed: ' . $e->getMessage());
+            $finalPath = 'uploads/' . trim($folder, '/') . '/' . $filename;
         }
 
-        $finalPath = $localUrl ?: ('uploads/' . trim($folder, '/') . '/' . $filename);
-
         return [
-            'path' => $finalPath,
+            'path'      => $finalPath,
             'file_type' => $fileType,
-            'filename' => $filename,
+            'filename'  => $filename,
         ];
     }
 }
-

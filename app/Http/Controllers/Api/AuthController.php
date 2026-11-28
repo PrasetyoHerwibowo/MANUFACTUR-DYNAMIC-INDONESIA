@@ -39,6 +39,7 @@ class AuthController extends Controller
             ],
             'company' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
+            'address' => ['nullable', 'string', 'max:500'],
         ], [
             'email.unique' => 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.',
             'email.email' => 'Format email tidak valid atau domain email tidak aktif.',
@@ -55,6 +56,7 @@ class AuthController extends Controller
                 $cleanName = strip_tags(trim($validated['name']));
                 $cleanCompany = !empty($validated['company']) ? strip_tags(trim($validated['company'])) : 'Mitra ' . $cleanName;
                 $cleanPhone = !empty($validated['phone']) ? strip_tags(trim($validated['phone'])) : null;
+                $cleanAddress = !empty($validated['address']) ? strip_tags(trim($validated['address'])) : '-';
 
                 $user = User::create([
                     'name' => $cleanName,
@@ -69,14 +71,22 @@ class AuthController extends Controller
                 ]);
 
                 // Buat profil customer B2B terkait
-                Customer::create([
+                $customer = Customer::create([
                     'customer_code' => 'CUST-' . strtoupper(substr(uniqid(), -6)),
                     'name' => $cleanName,
                     'email' => $email,
                     'phone' => $cleanPhone,
                     'company' => $cleanCompany,
-                    'address' => '-',
+                    'address' => $cleanAddress,
                 ]);
+
+                if ($cleanAddress !== '-') {
+                    $customer->addresses()->create([
+                        'label' => 'Alamat Utama',
+                        'address' => $cleanAddress,
+                        'is_default' => true,
+                    ]);
+                }
 
                 return $user;
             });

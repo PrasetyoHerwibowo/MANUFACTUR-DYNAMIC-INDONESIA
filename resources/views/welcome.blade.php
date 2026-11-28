@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html class="scroll-smooth" lang="id">
 <head>
 <meta charset="utf-8"/>
@@ -555,15 +555,15 @@
 <div class="text-xs text-slate-600 dark:text-slate-400 space-y-3">
 <p class="flex items-start gap-2.5">
 <i class="ti ti-map-pin text-red-500 mt-1 shrink-0"></i>
-<span>Kawasan Industri Manufaktur Kopi, Jawa Barat / Jawa Timur, Indonesia.</span>
+<span>{{ trim(($company->address ?: 'Kali Oktak, Karangrejo, Sumbersari / Perum Jember Permai 2') . ', ' . ($company->city ?: 'Kabupaten Jember, Jawa Timur'), ', ') }}</span>
 </p>
 <p class="flex items-center gap-2.5">
 <i class="ti ti-phone text-red-500 shrink-0"></i>
-<span>+62 812-3456-7890 / (021) 789-0123</span>
+<span>{{ $company->phone ?? '-' }}</span>
 </p>
 <p class="flex items-center gap-2.5">
 <i class="ti ti-mail text-red-500 shrink-0"></i>
-<span>sales@eikocoffeeroaster.com</span>
+<span>{{ $company->email ?? 'info@manufacturdynamic.co.id' }}</span>
 </p>
 <p class="flex items-center gap-2.5">
 <i class="ti ti-clock text-red-500 shrink-0"></i>
@@ -574,7 +574,7 @@
 </div>
 <!-- Bottom Credits -->
 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 dark:text-slate-500 gap-4">
-<p>© 2025 EIKO COFFEE ROASTER. All Rights Reserved. Coffee Roasting Machine Manufacturer.</p>
+<p>© {{ now()->year }} {{ strtoupper($company->name ?? 'PT MANUFACTUR DYNAMIC INDONESIA') }}. All Rights Reserved.</p>
 <div class="flex items-center gap-4">
 <a class="hover:text-slate-700 dark:hover:text-slate-400" href="#">Privacy Policy</a>
 <span>•</span>

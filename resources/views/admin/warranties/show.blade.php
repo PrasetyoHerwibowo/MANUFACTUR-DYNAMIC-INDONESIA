@@ -303,36 +303,6 @@
                     </button>
                 </form>
 
-                @if ($claim->verification_status === \App\Models\WarrantyClaim::VERIFIKASI_VALID)
-                    {{-- Form Update Progress Kunjungan Teknisi --}}
-                    <div class="mt-6 border-t border-gray-100 pt-5 dark:border-gray-700">
-                        <h4 class="mb-3 text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                            <i class="fas fa-truck-moving mr-1 text-purple-600"></i> Pembaruan Status Kunjungan
-                        </h4>
-                        <form method="POST" action="{{ route('admin.warranties.visit.update', $claim) }}" class="space-y-3">
-                            @csrf
-                            @method('PUT')
-
-                            <select name="status" required
-                                    class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-coffee-500 focus:ring-2 focus:ring-coffee-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
-                                @foreach ($statusLabels as $val => $lbl)
-                                    <option value="{{ $val }}" @selected($claim->status === $val)>{{ $lbl }}</option>
-                                @endforeach
-                            </select>
-
-                            <label for="visit_response_notes" class="block text-xs font-semibold text-gray-600 dark:text-gray-300">Catatan untuk customer (opsional)</label>
-                            <textarea name="response_notes" id="visit_response_notes" rows="2" maxlength="1000"
-                                      placeholder="Kosongkan untuk memakai catatan otomatis sesuai tahap."
-                                      class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-coffee-500 focus:ring-2 focus:ring-coffee-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"></textarea>
-
-                            <button type="submit"
-                                    class="w-full rounded-xl border border-purple-200 bg-purple-50 px-4 py-2 text-xs font-bold text-purple-700 transition hover:bg-purple-100 dark:border-purple-900/40 dark:bg-purple-950/40 dark:text-purple-300">
-                                Update Status Kunjungan
-                            </button>
-                        </form>
-                    </div>
-                @endif
-
                 <div class="mt-6 border-t border-gray-100 pt-4 dark:border-gray-700">
                     <form method="POST" action="{{ route('admin.warranties.destroy', $claim) }}"
                           onsubmit="return confirm('Apakah Anda yakin ingin menghapus arsip klaim garansi ini?')">

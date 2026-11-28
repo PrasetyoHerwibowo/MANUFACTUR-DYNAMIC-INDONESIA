@@ -70,7 +70,7 @@ class OrderApiController extends Controller
 
             if ($customer) {
                 $orders = Cache::remember("api_orders_customer_{$customer->id}", 15, function () use ($customer) {
-                    return Order::with(['items.machine.category', 'payments', 'customer'])
+                    return Order::with(['items.machine.category', 'payments', 'customer', 'customOrder'])
                         ->where('customer_id', $customer->id)
                         ->latest('id')
                         ->get()
@@ -79,7 +79,7 @@ class OrderApiController extends Controller
                 });
             } else {
                 // Tampilkan order terbaru untuk sesi perangkat/guest
-                $orders = Order::with(['items.machine.category', 'payments', 'customer'])
+                $orders = Order::with(['items.machine.category', 'payments', 'customer', 'customOrder'])
                     ->latest('id')
                     ->take(15)
                     ->get()
@@ -445,7 +445,7 @@ class OrderApiController extends Controller
                 $bankMethod
             );
 
-            DB::transaction(function () use ($order, $proofUrl, $validated) {
+            DB::transaction(function () use ($order, $proofUrl, $validated, $bankMethod) {
                 // Cari record pembayaran DP (pembayaran yang bukan pelunasan)
                 $dpPayment = $order->payments()
                     ->where('notes', 'not like', '%Pelunasan%')
@@ -458,7 +458,7 @@ class OrderApiController extends Controller
                         'status' => Payment::STATUS_MENUNGGU,
                         'failure_reason' => null,
                         'attempt' => $dpPayment->attempt + 1,
-                        'notes' => $validated['notes'] ?? ('Unggah ulang bukti transfer DP 50% untuk pesanan ' . $order->order_code),
+                        'notes' => $validated['notes'] ?? ('Unggah ulang bukti transfer DP 50% via ' . $bankMethod . ' untuk pesanan ' . $order->order_code),
                     ]);
                 } else {
                     $order->payments()->create([
@@ -469,7 +469,7 @@ class OrderApiController extends Controller
                         'status' => Payment::STATUS_MENUNGGU,
                         'expires_at' => now()->addHours(Order::PAYMENT_WINDOW_HOURS),
                         'proof' => $proofUrl,
-                        'notes' => 'Pembayaran Uang Muka DP 50% untuk pesanan ' . $order->order_code,
+                        'notes' => 'Pembayaran Uang Muka DP 50% via ' . $bankMethod . ' untuk pesanan ' . $order->order_code,
                     ]);
                 }
 
@@ -544,7 +544,7 @@ class OrderApiController extends Controller
                 $bankMethod
             );
 
-            DB::transaction(function () use ($order, $proofUrl, $validated) {
+            DB::transaction(function () use ($order, $proofUrl, $validated, $bankMethod) {
                 // Cari apakah sudah ada pembayaran pelunasan sebelumnya (misal yang ditolak)
                 $pelunasanPayment = $order->payments()
                     ->where('notes', 'like', '%Pelunasan%')
@@ -557,7 +557,7 @@ class OrderApiController extends Controller
                         'status' => Payment::STATUS_MENUNGGU,
                         'failure_reason' => null,
                         'attempt' => $pelunasanPayment->attempt + 1,
-                        'notes' => $validated['notes'] ?? ('Unggah ulang bukti pelunasan sisa 50% untuk pesanan ' . $order->order_code),
+                        'notes' => $validated['notes'] ?? ('Unggah ulang bukti pelunasan sisa 50% via ' . $bankMethod . ' untuk pesanan ' . $order->order_code),
                     ]);
                 } else {
                     $order->payments()->create([
@@ -568,7 +568,7 @@ class OrderApiController extends Controller
                         'status' => Payment::STATUS_MENUNGGU,
                         'expires_at' => now()->addHours(Order::PAYMENT_WINDOW_HOURS),
                         'proof' => $proofUrl,
-                        'notes' => 'Pembayaran Pelunasan Sisa 50% untuk pesanan ' . $order->order_code,
+                        'notes' => 'Pembayaran Pelunasan Sisa 50% via ' . $bankMethod . ' untuk pesanan ' . $order->order_code,
                     ]);
                 }
 
@@ -695,16 +695,38 @@ class OrderApiController extends Controller
                 ], 403);
             }
 
+            $company = \App\Support\Site::company();
+            $companyAddress = trim(($company->address ?: \App\Models\CompanyProfile::DEFAULT_ADDRESS) . ', ' . ($company->city ?: \App\Models\CompanyProfile::DEFAULT_CITY), ', ');
+
+            $paymentsData = $order->payments->map(function (Payment $p) {
+                $isPelunasan = stripos((string) $p->notes, 'pelunasan') !== false;
+                $bank = PaymentApiController::extractBankInfo($p->notes);
+                return [
+                    'payment_code' => $p->payment_code,
+                    'type' => $isPelunasan ? 'pelunasan' : 'dp',
+                    'label' => $isPelunasan ? 'Pelunasan Sisa 50%' : 'Pembayaran DP 50%',
+                    'amount' => (float) $p->amount,
+                    'status' => $p->status,
+                    'status_label' => $p->statusLabel(),
+                    'paid_at' => $p->paid_at?->format('d M Y H:i'),
+                    'bank_account' => $bank['bank_account'],
+                    'bank_name' => $bank['bank_name'],
+                    'account_number' => $bank['account_number'],
+                    'account_holder' => $bank['account_holder'],
+                    'notes' => $p->notes,
+                ];
+            })->values();
+
             $invoiceData = [
                 'invoice_number' => 'INV/' . date('Ymd') . '/' . $order->order_code,
                 'po_number' => $order->order_code,
                 'date' => $order->created_at->format('d F Y'),
-                'company_name' => 'PT MANUFACTUR DYNAMIC INDONESIA',
-                'company_address' => 'Kawasan Industri Manufaktur Kopi, Jawa Barat, Indonesia',
-                'company_phone' => '+62 812-3456-7890',
-                'company_email' => 'finance@manufacturdynamic.com',
+                'company_name' => strtoupper($company->name ?: \App\Models\CompanyProfile::DEFAULT_NAME),
+                'company_address' => $companyAddress,
+                'company_phone' => $company->phone ?? '',
+                'company_email' => $company->email ?: 'info@manufacturdynamic.co.id',
                 'customer_name' => $order->customer?->name ?? 'Pelanggan',
-                'customer_company' => $order->customer?->company ?? 'PT Kopi Nusantara Jaya',
+                'customer_company' => $order->customer?->company ?? 'Mitra Pelanggan',
                 'customer_address' => $order->delivery_address ?? $order->customer?->address,
                 'items' => $order->items->map(fn($item) => [
                     'name' => $item->name,
@@ -717,10 +739,8 @@ class OrderApiController extends Controller
                 'pelunasan_amount' => (float) $order->pelunasan_amount,
                 'is_dp_paid' => filled($order->dp_proof),
                 'is_fully_paid' => $order->status === Order::STATUS_LUNAS || filled($order->pelunasan_proof),
-                'bank_accounts' => [
-                    ['bank' => 'BCA Corporate', 'account' => '088-2930-112', 'holder' => 'PT Manufactur Dynamic Indonesia'],
-                    ['bank' => 'Mandiri B2B', 'account' => '137-009-881-221', 'holder' => 'PT Manufactur Dynamic Indonesia'],
-                ],
+                'payments' => $paymentsData,
+                'bank_accounts' => CompanyInfoApiController::DEFAULT_BANK_ACCOUNTS,
             ];
 
             return response()->json([
@@ -753,7 +773,7 @@ class OrderApiController extends Controller
             Order::STAGE_AFTER_SALES => 6,
         ];
 
-        $latestPayment = $order->latestPayment ?: $order->payments->sortBy('id')->last();
+        $latestPayment = $order->payments->sortBy('id')->last();
         $isDpPhase = $order->production_status === Order::STAGE_VERIFIKASI_DP;
         $isPelunasanPhase = $order->production_status === Order::STAGE_MENUNGGU_PELUNASAN;
 
@@ -797,20 +817,31 @@ class OrderApiController extends Controller
             'is_pelunasan_rejected' => $isPelunasanRejected,
             'rejection_reason' => $rejectionReason,
             'serial_number' => $serialNumber,
+            'is_custom' => (bool) $order->is_custom,
+            'custom_order_code' => $order->customOrder?->rfq_code,
             'warranty_period_months' => (int) ($order->warranty_period_months ?: 24),
             'warranty_expiry_date' => $order->warranty_expiry_date ? $order->warranty_expiry_date->format('d M Y') : $order->created_at->addMonths(24)->format('d M Y'),
             'is_warranty_active' => $order->isWarrantyActive(),
             'delivery_address' => $order->delivery_address ?? 'Jl. Sudirman No. 45, Jakarta Selatan',
             'custom_notes' => $order->custom_notes ?? '',
-            'payments' => $order->payments->map(fn($p) => [
-                'payment_code' => $p->payment_code,
-                'method' => $p->method,
-                'amount' => (float) $p->amount,
-                'status' => $p->status,
-                'paid_at' => $p->paid_at?->format('d M Y H:i'),
-                'proof' => $p->proof,
-                'notes' => $p->notes,
-            ]),
+            'payments' => $order->payments->map(function ($p) {
+                $bank = PaymentApiController::extractBankInfo($p->notes);
+                $isPelunasan = stripos((string) $p->notes, 'pelunasan') !== false;
+                return [
+                    'payment_code' => $p->payment_code,
+                    'type' => $isPelunasan ? 'pelunasan' : 'dp',
+                    'method' => $p->method,
+                    'bank_account' => $bank['bank_account'],
+                    'bank_name' => $bank['bank_name'],
+                    'account_number' => $bank['account_number'],
+                    'account_holder' => $bank['account_holder'],
+                    'amount' => (float) $p->amount,
+                    'status' => $p->status,
+                    'paid_at' => $p->paid_at?->format('d M Y H:i'),
+                    'proof' => $p->proof,
+                    'notes' => $p->notes,
+                ];
+            }),
         ];
     }
 

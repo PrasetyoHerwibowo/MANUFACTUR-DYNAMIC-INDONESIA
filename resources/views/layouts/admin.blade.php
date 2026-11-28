@@ -19,6 +19,7 @@
             'items' => [
                 ['route' => 'admin.customers.index', 'icon' => 'fas fa-users', 'label' => 'Pelanggan', 'match' => 'admin.customers.*'],
                 ['route' => 'admin.orders.index', 'icon' => 'fas fa-file-invoice-dollar', 'label' => 'Pesanan & Pembayaran', 'match' => 'admin.orders.*', 'badge' => 'payments'],
+                ['route' => 'admin.custom_orders.index', 'icon' => 'fas fa-sliders-h', 'label' => 'Custom Order (RFQ)', 'match' => 'admin.custom_orders.*', 'badge' => 'custom_orders'],
             ],
         ],
         [
@@ -44,12 +45,14 @@
 
     $currentUser = auth()->user();
     $pendingPayments = \Illuminate\Support\Facades\Cache::remember('admin_pending_payments_count', 60, fn () => \App\Models\Payment::query()->pending()->count());
+    $pendingCustomOrders = \Illuminate\Support\Facades\Cache::remember('admin_pending_custom_orders_count', 60, fn () => \App\Models\CustomOrder::where('status', \App\Models\CustomOrder::STATUS_PENDING)->count());
     $pendingServices = \Illuminate\Support\Facades\Cache::remember('admin_pending_services_count', 60, fn () => \App\Models\ServiceBooking::whereIn('status', [\App\Models\ServiceBooking::STATUS_PENDING, \App\Models\ServiceBooking::STATUS_MENUNGGU])->count());
     $pendingWarranties = \Illuminate\Support\Facades\Cache::remember('admin_pending_warranties_count', 60, fn () => \App\Models\WarrantyClaim::where('status', \App\Models\WarrantyClaim::STATUS_DALAM_PENINJAUAN)->count());
 
     /** Jumlah notifikasi pada sebuah item menu. */
     $badgeCount = fn (array $item): int => match ($item['badge'] ?? null) {
         'payments' => $pendingPayments,
+        'custom_orders' => $pendingCustomOrders,
         'services' => $pendingServices,
         'warranties' => $pendingWarranties,
         default => 0,

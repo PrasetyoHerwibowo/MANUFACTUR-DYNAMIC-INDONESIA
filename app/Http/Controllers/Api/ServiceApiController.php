@@ -243,40 +243,53 @@ class ServiceApiController extends Controller
                 ], 422);
             }
 
-            // Validasi kuota harian: Maksimal 3 servis per hari
-            $bookedOnDate = ServiceBooking::whereDate('scheduled_date', $parsedDate)
-                ->whereNotIn('status', [ServiceBooking::STATUS_DIBATALKAN])
-                ->count();
+            // 1 query gabungan untuk cek duplikat & kuota harian (hemat round-trip ke PostgreSQL)
+            $normalizedSerial = strtolower(trim($validated['serial_number']));
+            $normalizedServiceType = strtolower(trim((string) ($validated['service_type'] ?? 'maintenance_rutin')));
 
-            if ($bookedOnDate >= 3) {
+            $existingOnDate = ServiceBooking::whereDate('scheduled_date', $parsedDate)
+                ->whereNotIn('status', [ServiceBooking::STATUS_DIBATALKAN])
+                ->get(['serial_number', 'service_type']);
+
+            $duplicateExists = $existingOnDate->contains(function ($row) use ($normalizedSerial, $normalizedServiceType) {
+                return strtolower(trim((string) $row->serial_number)) === $normalizedSerial
+                    && strtolower(trim((string) $row->service_type)) === $normalizedServiceType;
+            });
+
+            if ($duplicateExists) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda sudah memiliki jadwal booking servis untuk mesin ini (' . $validated['serial_number'] . ') pada tanggal ' . $parsedDate->locale('id')->isoFormat('D MMMM Y') . ' dengan tindakan servis yang sama. Anda tetap dapat membuat booking untuk mesin lain di tanggal tersebut.',
+                ], 422);
+            }
+
+            if ($existingOnDate->count() >= 3) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Kuota booking servis pada tanggal ' . $parsedDate->locale('id')->isoFormat('D MMMM Y') . ' sudah penuh (maksimal 3 servis per hari). Silakan pilih tanggal lain yang masih tersedia.',
                 ], 422);
             }
 
-            DB::beginTransaction();
-
             // Generate kode tiket unik: SRV-YYYYMMDD-XXXXXX
-            do {
-                $bookingCode = 'SRV-' . date('Ymd') . '-' . strtoupper(Str::random(6));
-            } while (ServiceBooking::where('booking_code', $bookingCode)->exists());
+            $bookingCode = 'SRV-' . date('Ymd') . '-' . strtoupper(Str::random(6));
 
-            // Hubungkan dengan order jika diberikan
-            $orderId = null;
-            if (!empty($validated['order_id'])) {
-                $order = Order::where('id', is_numeric($validated['order_id']) ? (int) $validated['order_id'] : 0)
-                    ->orWhere('order_code', $validated['order_id'])
-                    ->first();
-                $orderId = $order?->id;
-            }
-
-            // Upload foto bukti kerusakan mesin langsung ke Supabase Storage (opsional, tanpa beban disk server)
+            // Upload foto SEBELUM membuka transaksi DB agar tidak menahan koneksi PostgreSQL
             $photoUrl = $this->resolveAndStoreServicePhoto(
                 $request->input('photo'),
                 $request->file('photo_file'),
                 $bookingCode
             );
+
+            // Hubungkan dengan order jika diberikan
+            $orderId = null;
+            if (!empty($validated['order_id'])) {
+                $order = is_numeric($validated['order_id'])
+                    ? Order::whereKey((int) $validated['order_id'])->first(['id'])
+                    : Order::where('order_code', $validated['order_id'])->first(['id']);
+                $orderId = $order?->id;
+            }
+
+            DB::beginTransaction();
 
             // Booking awal berstatus Pending (Admin pabrik akan mengonfirmasi jadwal & menugaskan teknisi)
             $booking = ServiceBooking::create([
