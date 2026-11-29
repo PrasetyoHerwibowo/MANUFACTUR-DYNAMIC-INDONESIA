@@ -491,12 +491,60 @@
                             </form>
                         </div>
                     @else
-                        <div class="rounded-xl bg-emerald-50 p-3.5 text-xs text-emerald-800 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/50 flex items-center gap-2.5">
-                            <i class="fas fa-check-double text-base text-emerald-600"></i>
-                            <div>
-                                <p class="font-bold">Bukti Transfer DP Sah (Verified)</p>
-                                <p class="text-[11px] text-emerald-700 dark:text-emerald-400">Telah diverifikasi REAL oleh finance pabrik.</p>
+                        <div class="space-y-4">
+                            <div class="rounded-xl bg-emerald-50 p-3.5 text-xs text-emerald-800 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/50 flex items-center gap-2.5">
+                                <i class="fas fa-check-double text-base text-emerald-600"></i>
+                                <div>
+                                    <p class="font-bold">Bukti Transfer DP Sah (Verified)</p>
+                                    <p class="text-[11px] text-emerald-700 dark:text-emerald-400">Telah diverifikasi oleh tim finance pabrik.</p>
+                                </div>
                             </div>
+
+                            {{-- Kontrol Tahap Produksi Terpadu (1 tempat di kartu atas) --}}
+                            <form method="POST" action="{{ route('admin.orders.stage.update', $order) }}" class="space-y-3 border-t border-gray-200 pt-3.5 dark:border-gray-700">
+                                @csrf
+                                @method('PUT')
+
+                                <div>
+                                    <label for="production_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                        Tahap Produksi Saat Ini:
+                                    </label>
+                                    <select name="production_status" id="production_status"
+                                            class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-coffee-500 focus:ring-2 focus:ring-coffee-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
+                                        @foreach (\App\Models\Order::productionStageLabels() as $stageValue => $stageLabel)
+                                            @php
+                                                $isLocked = in_array($stageValue, [\App\Models\Order::STAGE_PENGIRIMAN_INSTALASI, \App\Models\Order::STAGE_AFTER_SALES]) && ! $order->isPelunasanVerified();
+                                                $lockReason = $isLocked ? ' (Perlu Verifikasi Pelunasan)' : '';
+                                            @endphp
+                                            <option value="{{ $stageValue }}" @selected($order->production_status === $stageValue) @disabled($isLocked)>
+                                                {{ $stageLabel }}{{ $lockReason }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+
+                                    @if (! $order->isPelunasanVerified())
+                                        <p class="text-[11px] text-amber-700 dark:text-amber-400 mt-1.5 font-medium flex items-center gap-1.5">
+                                            <i class="fas fa-lock"></i>
+                                            Tahap 6 &amp; 7 terbuka setelah pelunasan 50% diverifikasi.
+                                        </p>
+                                    @endif
+                                </div>
+
+                                <div>
+                                    <label for="stage_notes" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                                        Catatan Produksi (Opsional):
+                                    </label>
+                                    <input type="text" name="notes" id="stage_notes" maxlength="255"
+                                           data-input-filter="strict_text"
+                                           placeholder="Contoh: Unit lolos uji hidrostatik 12 bar"
+                                           class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs outline-none focus:border-coffee-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
+                                </div>
+
+                                <button type="submit"
+                                        class="w-full rounded-xl bg-zinc-950 px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-zinc-800 flex items-center justify-center gap-2">
+                                    <i class="fas fa-save"></i> Perbarui Status Produksi
+                                </button>
+                            </form>
                         </div>
                     @endif
 
@@ -651,68 +699,7 @@
                 </div>
             @endif
 
-            {{-- 2. CARD KONTROL TAHAP TIMELINE PRODUKSI --}}
-            <div class="glass-card rounded-2xl p-5 shadow-lg">
-                <h3 class="mb-2 text-sm font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                    <i aria-hidden="true" class="fas fa-sliders-h text-coffee-600 dark:text-coffee-400"></i>
-                    Kontrol Tahap Produksi Pabrik
-                </h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">
-                    Pilih status produksi untuk memajukan pesanan pelanggan di aplikasi mobile.
-                </p>
-
-                <form method="POST" action="{{ route('admin.orders.stage.update', $order) }}" class="space-y-3">
-                    @csrf
-                    @method('PUT')
-
-                    <div>
-                        <label for="production_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                            Pilih Tahap Produksi:
-                        </label>
-                        <select name="production_status" id="production_status"
-                                class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-coffee-500 focus:ring-2 focus:ring-coffee-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
-                            @foreach (\App\Models\Order::productionStageLabels() as $stageValue => $stageLabel)
-                                @php
-                                    $isLocked = false;
-                                    $lockReason = '';
-                                    if (in_array($stageValue, [\App\Models\Order::STAGE_PENGIRIMAN_INSTALASI, \App\Models\Order::STAGE_AFTER_SALES]) && ! $order->isPelunasanVerified()) {
-                                        $isLocked = true;
-                                        $lockReason = ' (🔒 Perlu Verifikasi Pelunasan)';
-                                    } elseif (in_array($stageValue, [\App\Models\Order::STAGE_PERSIAPAN_BAHAN, \App\Models\Order::STAGE_PROSES_PRODUKSI, \App\Models\Order::STAGE_QUALITY_CONTROL, \App\Models\Order::STAGE_MENUNGGU_PELUNASAN]) && ! $order->isDpVerified()) {
-                                        $isLocked = true;
-                                        $lockReason = ' (🔒 Perlu Verifikasi DP)';
-                                    }
-                                @endphp
-                                <option value="{{ $stageValue }}" @selected($order->production_status === $stageValue) @disabled($isLocked)>
-                                    {{ $stageLabel }}{{ $lockReason }}
-                                </option>
-                            @endforeach
-                        </select>
-
-                        @if (! $order->isPelunasanVerified())
-                            <p class="text-[11px] text-amber-600 dark:text-amber-400 mt-2 font-medium flex items-center gap-1.5">
-                                <i class="fas fa-lock"></i>
-                                Tahap 6 (Pengiriman & Instalasi) terkunci sampai bukti pelunasan sisa 50% diverifikasi sah.
-                            </p>
-                        @endif
-                    </div>
-
-                    <div>
-                        <label for="stage_notes" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                            Catatan Produksi (Opsional):
-                        </label>
-                        <input type="text" name="notes" id="stage_notes" placeholder="Contoh: Unit lolos uji hidrostatik 12 bar"
-                               class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs outline-none focus:border-coffee-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
-                    </div>
-
-                    <button type="submit"
-                            class="w-full rounded-xl bg-coffee-600 px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-coffee-700 flex items-center justify-center gap-2">
-                        <i class="fas fa-save"></i> Perbarui Status Produksi
-                    </button>
-                </form>
-            </div>
-
-            {{-- 3. Ringkasan Kode Pembayaran --}}
+            {{-- 2. Ringkasan Kode Pembayaran --}}
             <div id="pembayaran" class="glass-card rounded-2xl p-5 shadow-lg">
                 <h3 class="mb-3 text-sm font-bold text-gray-800 dark:text-white">
                     <i aria-hidden="true" class="fas fa-credit-card mr-1.5 text-coffee-500"></i> Rekening Bank Tujuan

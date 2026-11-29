@@ -55,6 +55,7 @@ class CustomOrderApiController extends Controller
             'rfq_code' => $co->rfq_code,
             'machine_id' => $co->machine_id ? (string) $co->machine_id : null,
             'machine_name' => $co->machine_name,
+            'image_url' => $co->machine?->primaryImageUrl(),
             'desired_capacity' => $co->desired_capacity,
             'desired_dimension' => $co->desired_dimension ?? '',
             'power_source' => $co->power_source,
@@ -85,7 +86,7 @@ class CustomOrderApiController extends Controller
             $user = auth('sanctum')->user() ?? $request->user();
             $customer = $this->resolveCustomer($request);
 
-            $items = CustomOrder::with(['customer', 'user', 'order'])
+            $items = CustomOrder::with(['customer', 'user', 'order', 'machine.images'])
                 ->when($user || $customer, function ($q) use ($user, $customer) {
                     $q->where(function ($sub) use ($user, $customer) {
                         if ($user) {

@@ -125,7 +125,7 @@ class DashboardController extends Controller
         $customAgg = CustomOrder::query()
             ->selectRaw('COUNT(*) as total, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_updated')
             ->first();
-        $pendingCustom = CustomOrder::where('status', CustomOrder::STATUS_MENUNGGU_PENAWARAN)->count();
+        $pendingCustom = CustomOrder::where('status', CustomOrder::STATUS_PENDING)->count();
 
         $serviceAgg = ServiceBooking::query()
             ->selectRaw('COUNT(*) as total, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_updated')

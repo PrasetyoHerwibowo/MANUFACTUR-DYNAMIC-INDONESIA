@@ -103,6 +103,10 @@ class WarrantyClaimController extends Controller
             'technician_name' => ['nullable', 'string', 'max:150'],
             'technician_phone' => ['nullable', 'string', 'max:50'],
             'response_notes' => ['required', 'string', 'max:1000'],
+        ], [
+            'scheduled_visit_date.required_if' => 'Tanggal kunjungan teknisi wajib dipilih saat menyetujui klaim.',
+            'scheduled_visit_date.date' => 'Format tanggal kunjungan tidak valid.',
+            'response_notes.required' => 'Catatan verifikasi / jadwal wajib diisi.',
         ]);
 
         if ($warranty->verification_status !== WarrantyClaim::VERIFIKASI_MENUNGGU) {
@@ -115,21 +119,26 @@ class WarrantyClaimController extends Controller
             return back()->withErrors(['response_notes' => 'Tuliskan alasan penolakan minimal 5 karakter.'])->withInput();
         }
         if ($validated['action'] === 'approve' && $request->date('scheduled_visit_date')?->lt(today())) {
-            return back()->withErrors(['scheduled_visit_date' => 'Jadwal kunjungan harus hari ini atau setelahnya.']);
+            return back()->withErrors(['scheduled_visit_date' => 'Jadwal kunjungan harus hari ini atau setelahnya.'])->withInput();
         }
 
         try {
             DB::beginTransaction();
 
             if ($validated['action'] === 'approve') {
+                $rawTime = trim((string) ($validated['scheduled_visit_time'] ?? ''));
+                $formattedTime = $rawTime !== ''
+                    ? (str_contains(strtoupper($rawTime), 'WIB') ? $rawTime : $rawTime . ' WIB')
+                    : null;
+
                 $warranty->update([
                     'verification_status' => WarrantyClaim::VERIFIKASI_VALID,
                     'status' => WarrantyClaim::STATUS_KUNJUNGAN_DIJADWALKAN,
-                    'scheduled_visit_date' => $validated['scheduled_visit_date'] ?? now()->addDays(2)->toDateString(),
-                    'scheduled_visit_time' => $validated['scheduled_visit_time'] ?? '10:00 WIB',
+                    'scheduled_visit_date' => $validated['scheduled_visit_date'] ?? null,
+                    'scheduled_visit_time' => $formattedTime,
                     'visit_address' => $validated['visit_address'] ?: ($warranty->order?->delivery_address ?? $warranty->customer?->address),
-                    'technician_name' => $validated['technician_name'] ?? 'Tim Teknisi Garansi Pabrik',
-                    'technician_phone' => $validated['technician_phone'] ?? '0812-3344-5566',
+                    'technician_name' => ! empty($validated['technician_name']) ? trim($validated['technician_name']) : null,
+                    'technician_phone' => ! empty($validated['technician_phone']) ? trim($validated['technician_phone']) : null,
                     'response_notes' => $validated['response_notes'],
                 ]);
 
