@@ -26,6 +26,7 @@ class Machine extends Model
         'power',
         'dimension',
         'weight',
+        'material',
         'main_image',
         'is_featured',
         'is_active',
@@ -68,6 +69,7 @@ class Machine extends Model
             \Illuminate\Support\Facades\Cache::forget("machine_model_slug_{$machine->slug}");
             \Illuminate\Support\Facades\Cache::forget("machine_related_{$machine->id}");
             \Illuminate\Support\Facades\Cache::forget("api_machines_all");
+            \Illuminate\Support\Facades\Cache::increment('api_machines_version');
             \App\Support\Site::flushPublicCache();
         });
 
@@ -75,6 +77,7 @@ class Machine extends Model
             \Illuminate\Support\Facades\Cache::forget("machine_model_slug_{$machine->slug}");
             \Illuminate\Support\Facades\Cache::forget("machine_related_{$machine->id}");
             \Illuminate\Support\Facades\Cache::forget("api_machines_all");
+            \Illuminate\Support\Facades\Cache::increment('api_machines_version');
             \App\Support\Site::flushPublicCache();
         });
     }
@@ -171,7 +174,7 @@ class Machine extends Model
     }
 
     /**
-     * Angka jumlah kapasitas (misal: 500 dari "500 kg/jam").
+     * Angka jumlah kapasitas (misal: 20 dari "20 kemasan/menit" atau 500 dari "500 kg/jam").
      */
     public function getCapacityAmountAttribute(): ?string
     {
@@ -179,31 +182,49 @@ class Machine extends Model
             return null;
         }
 
-        if (preg_match('/^([\d\.,]+)\s*kg(?:\/(\d+)?\s*jam)?/i', $this->capacity, $matches)) {
+        if (preg_match('/^([\d]+)/', trim($this->capacity), $matches)) {
             return $matches[1];
         }
 
-        if (preg_match('/^([\d\.,]+)/', $this->capacity, $matches)) {
-            return $matches[1];
-        }
-
-        return $this->capacity;
+        return null;
     }
 
     /**
-     * Angka durasi waktu kapasitas dalam jam (misal: 1 dari "500 kg/jam" atau 2 dari "500 kg/2 jam").
+     * Satuan waktu kapasitas: 'menit' atau 'jam'.
      */
-    public function getCapacityTimeAttribute(): string
+    public function getCapacityUnitAttribute(): string
     {
-        if (! $this->capacity) {
-            return '1';
+        if ($this->capacity && str_contains(strtolower($this->capacity), 'menit')) {
+            return 'menit';
         }
 
-        if (preg_match('/kg\/\s*(\d+)\s*jam/i', $this->capacity, $matches)) {
-            return $matches[1];
-        }
+        return 'jam';
+    }
 
-        return '1';
+    /**
+     * Format harga sesuai standar Indonesia: Rp450.000.000 (tanpa spasi setelah Rp).
+     */
+    public function formattedPrice(): string
+    {
+        return \App\Support\InputSanitizer::formatRupiah($this->price);
+    }
+
+    /**
+     * Tampilan spesifikasi dengan titik desimal otomatis dikonversi ke koma (,).
+     */
+    public function displayPower(): ?string
+    {
+        return $this->power ? \App\Support\InputSanitizer::decimalToComma($this->power) : null;
+    }
+
+    public function displayDimension(): ?string
+    {
+        return $this->dimension ? \App\Support\InputSanitizer::decimalToComma($this->dimension) : null;
+    }
+
+    public function displayWeight(): ?string
+    {
+        return $this->weight ? \App\Support\InputSanitizer::decimalToComma($this->weight) : null;
     }
 
     /**
@@ -320,18 +341,21 @@ class Machine extends Model
         $lines = [];
 
         foreach (preg_split('/\r\n|\r|\n/', (string) $this->specifications) as $line) {
-            if (! filled(trim($line))) {
+            $trimmed = trim($line);
+            if ($trimmed === '') {
                 continue;
             }
 
-            $parts = explode(':', $line, 2);
-            $label = trim($parts[0]);
-            $value = isset($parts[1]) ? trim($parts[1]) : '';
+            if (str_contains($trimmed, ':')) {
+                $parts = explode(':', $trimmed, 2);
+                $label = trim($parts[0]);
+                $value = trim($parts[1] ?? '');
 
-            if ($value === '') {
-                $lines[$label] = '-';
+                if ($label !== '') {
+                    $lines[$label] = $value;
+                }
             } else {
-                $lines[$label] = $value;
+                $lines[$trimmed] = '';
             }
         }
 

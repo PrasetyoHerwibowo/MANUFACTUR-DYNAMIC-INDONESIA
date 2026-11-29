@@ -12,13 +12,13 @@
 
     {{-- Identitas pelanggan --}}
     <div class="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div class="flex items-center gap-4">
-            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-coffee-500 to-coffee-700 text-lg font-bold text-white shadow-lg">
+        <div class="flex min-w-0 items-center gap-4">
+            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-zinc-900 text-lg font-bold text-white shadow-xs">
                 {{ $customer->initials() }}
             </div>
 
-            <div>
-                <h2 class="text-xl font-bold text-gray-800 dark:text-white">{{ $customer->name }}</h2>
+            <div class="min-w-0">
+                <h2 class="break-words text-xl font-bold text-gray-800 dark:text-white">{{ $customer->name }}</h2>
 
                 <div class="mt-1.5 flex flex-wrap items-center gap-2">
                     <span class="font-mono text-xs text-gray-500 dark:text-gray-400">{{ $customer->customer_code }}</span>
@@ -72,55 +72,55 @@
 
         <x-admin.stat-card
             label="Nilai Pesanan Lunas"
-            :value="'Rp '.number_format($stats['nilai_lunas'], 0, ',', '.')"
+            :value="\App\Support\InputSanitizer::formatRupiah($stats['nilai_lunas'])"
             icon="fas fa-hand-holding-usd"
             gradient="stat-card-gradient-4"
             note="Total pelanggan ini" />
     </div>
 
     {{-- Profil pelanggan --}}
-    <div class="glass-card mb-5 rounded-2xl p-5 shadow-lg">
+    <div class="glass-card mb-5 rounded-2xl p-5 shadow-xs">
         <h3 class="mb-4 text-sm font-bold text-gray-800 dark:text-white">
             <i aria-hidden="true" class="fas fa-address-card mr-1.5 text-coffee-500"></i> Profil Pelanggan
         </h3>
 
         <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
+            <div class="min-w-0">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Email</dt>
-                <dd class="mt-1 text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $customer->email }}</dd>
+                <dd class="mt-1 break-all text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $customer->email }}</dd>
             </div>
 
-            <div>
+            <div class="min-w-0">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Telepon</dt>
-                <dd class="mt-1 text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $customer->phone ?: '—' }}</dd>
+                <dd class="mt-1 break-words text-sm font-semibold text-gray-800 tabular-nums dark:text-gray-100">{{ $customer->phone ?: '—' }}</dd>
             </div>
 
-            <div>
+            <div class="min-w-0">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Perusahaan</dt>
-                <dd class="mt-1 text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $customer->company ?: '—' }}</dd>
+                <dd class="mt-1 break-words text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $customer->company ?: '—' }}</dd>
             </div>
 
-            <div>
+            <div class="min-w-0">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Terdaftar sejak</dt>
                 <dd class="mt-1 text-sm font-semibold text-gray-800 dark:text-gray-100">
                     {{ $customer->created_at?->format('d M Y') }}
                 </dd>
             </div>
 
-            <div class="sm:col-span-2">
+            <div class="min-w-0 sm:col-span-2">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Alamat</dt>
-                <dd class="mt-1 text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $customer->fullAddress() }}</dd>
+                <dd class="mt-1 break-words text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $customer->fullAddress() }}</dd>
             </div>
 
-            <div class="sm:col-span-2">
+            <div class="min-w-0 sm:col-span-2">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Catatan Internal</dt>
-                <dd class="mt-1 whitespace-pre-line text-sm text-gray-600 dark:text-gray-300">{{ $customer->notes ?: '—' }}</dd>
+                <dd class="mt-1 break-words whitespace-pre-line text-sm text-gray-600 dark:text-gray-300">{{ $customer->notes ?: '—' }}</dd>
             </div>
         </dl>
     </div>
 
     {{-- Riwayat pesanan pelanggan --}}
-    <div class="glass-card overflow-hidden rounded-2xl shadow-lg">
+    <div class="glass-card overflow-hidden rounded-2xl shadow-xs">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
             <div>
                 <h3 class="text-sm font-bold text-gray-800 dark:text-white">
@@ -166,8 +166,8 @@
                                 <span class="block text-[10px] text-gray-400">{{ $order->created_at->format('H:i') }} WIB</span>
                             </td>
 
-                            <td class="px-5 py-3.5 font-semibold text-gray-800 dark:text-gray-100">
-                                Rp {{ number_format((float) $order->total_amount, 0, ',', '.') }}
+                            <td class="whitespace-nowrap px-5 py-3.5 font-semibold text-gray-800 tabular-nums dark:text-gray-100">
+                                {{ \App\Support\InputSanitizer::formatRupiah($order->total_amount) }}
                             </td>
 
                             <td class="px-5 py-3.5">

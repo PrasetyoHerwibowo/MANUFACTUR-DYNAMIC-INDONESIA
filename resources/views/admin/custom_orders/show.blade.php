@@ -63,23 +63,23 @@
                         <p class="text-[11px] font-bold uppercase text-gray-400">Sumber Daya</p>
                         <p class="mt-1 font-bold text-gray-900 dark:text-white">{{ $customOrder->power_source }}</p>
                     </div>
-                    <div class="rounded-xl bg-gray-50 p-3.5 dark:bg-gray-900/40">
+                    <div class="min-w-0 rounded-xl bg-gray-50 p-3.5 dark:bg-gray-900/40">
                         <p class="text-[11px] font-bold uppercase text-gray-400">Pelanggan</p>
-                        <p class="mt-1 font-bold text-gray-900 dark:text-white">{{ $customOrder->customer?->company ?? 'Mitra Pelanggan' }}</p>
-                        <p class="text-xs text-gray-500">{{ $customOrder->customer?->name ?? '-' }} · {{ $customOrder->customer?->phone ?? '-' }}</p>
+                        <p class="mt-1 break-words font-bold text-gray-900 dark:text-white">{{ $customOrder->customer?->company ?? 'Mitra Pelanggan' }}</p>
+                        <p class="break-words text-xs text-gray-500">{{ $customOrder->customer?->name ?? '-' }} · {{ $customOrder->customer?->phone ?? '-' }}</p>
                     </div>
                 </div>
 
                 @if ($customOrder->delivery_address)
-                    <div class="mt-4 rounded-xl bg-gray-50 p-3.5 dark:bg-gray-900/40">
+                    <div class="mt-4 min-w-0 rounded-xl bg-gray-50 p-3.5 dark:bg-gray-900/40">
                         <p class="text-[11px] font-bold uppercase text-gray-400">Alamat Pengiriman / Workshop</p>
-                        <p class="mt-1 text-sm text-gray-800 dark:text-gray-200">{{ $customOrder->delivery_address }}</p>
+                        <p class="mt-1 break-words text-sm text-gray-800 dark:text-gray-200">{{ $customOrder->delivery_address }}</p>
                     </div>
                 @endif
 
-                <div class="mt-4 rounded-xl bg-gray-50 p-3.5 dark:bg-gray-900/40">
+                <div class="mt-4 min-w-0 rounded-xl bg-gray-50 p-3.5 dark:bg-gray-900/40">
                     <p class="text-[11px] font-bold uppercase text-gray-400">Catatan Tambahan Customer</p>
-                    <p class="mt-1 whitespace-pre-line text-sm text-gray-800 dark:text-gray-200">{{ $customOrder->notes ?: '-' }}</p>
+                    <p class="mt-1 break-words whitespace-pre-line text-sm text-gray-800 dark:text-gray-200">{{ $customOrder->notes ?: '-' }}</p>
                 </div>
 
                 @if ($customOrder->admin_notes)
@@ -118,7 +118,7 @@
                         <i class="fas fa-check-circle mr-1"></i> Sudah Menjadi Pesanan (PO)
                     </h3>
                     <p class="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
-                        Customer menyetujui penawaran Rp {{ number_format((float) $customOrder->quoted_price, 0, ',', '.') }}.
+                        Customer menyetujui penawaran <strong class="tabular-nums">{{ \App\Support\InputSanitizer::formatRupiah($customOrder->quoted_price) }}</strong>.
                     </p>
                     <a href="{{ route('admin.orders.show', $customOrder->order) }}"
                        class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700">
@@ -137,14 +137,22 @@
                     <form method="POST" action="{{ route('admin.custom_orders.quote', $customOrder) }}" class="mt-4 space-y-4">
                         @csrf
                         @method('PUT')
-                        <div>
+                        <div data-input-warning-host>
                             <label for="quoted_price" class="mb-1 block text-xs font-bold text-gray-700 dark:text-gray-300">
                                 Harga Penawaran Total (Rp)
                             </label>
-                            <input type="number" name="quoted_price" id="quoted_price" min="100000" step="1000" required
-                                   value="{{ old('quoted_price', $customOrder->quoted_price ? (int) $customOrder->quoted_price : '') }}"
+                            <input type="text" name="quoted_price" id="quoted_price" inputmode="numeric" maxlength="15" required
+                                   data-input-filter="digits"
+                                   data-rupiah-preview="quotePreview"
+                                   value="{{ old('quoted_price', $customOrder->quoted_price ? number_format((float) $customOrder->quoted_price, 0, '', '') : '') }}"
                                    placeholder="Contoh: 45000000"
-                                   class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm font-bold outline-none focus:border-coffee-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                   class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm font-bold tabular-nums outline-none focus:border-coffee-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                            <p class="mt-1.5 text-xs font-medium text-zinc-600">
+                                Pratinjau penawaran:
+                                <span id="quotePreview" class="font-mono font-bold text-zinc-950 tabular-nums">
+                                    {{ $customOrder->quoted_price ? \App\Support\InputSanitizer::formatRupiah($customOrder->quoted_price) : '—' }}
+                                </span>
+                            </p>
                             @error('quoted_price')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                             @enderror
@@ -154,7 +162,8 @@
                             <label for="admin_notes" class="mb-1 block text-xs font-bold text-gray-700 dark:text-gray-300">
                                 Catatan Teknis / Rincian Penawaran (Opsional)
                             </label>
-                            <textarea name="admin_notes" id="admin_notes" rows="4"
+                            <textarea name="admin_notes" id="admin_notes" rows="4" maxlength="1000"
+                                      data-input-filter="strict_text"
                                       placeholder="Contoh: Material SUS 304 2mm, motor 3HP, estimasi pengerjaan 21 hari kerja, garansi 2 tahun."
                                       class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-coffee-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white">{{ old('admin_notes', $customOrder->admin_notes) }}</textarea>
                         </div>
@@ -172,7 +181,8 @@
                     <form method="POST" action="{{ route('admin.custom_orders.reject', $customOrder) }}" class="mt-3 space-y-3">
                         @csrf
                         @method('PUT')
-                        <textarea name="admin_notes" rows="2" required
+                        <textarea name="admin_notes" rows="2" maxlength="500" required
+                                  data-input-filter="strict_text"
                                   placeholder="Tulis alasan penolakan untuk customer..."
                                   class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs outline-none focus:border-red-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"></textarea>
                         <button type="submit"

@@ -116,15 +116,15 @@
             </div>
         </div>
 
-        <div class="text-right">
+        <div class="text-right tabular-nums">
             <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Total Nilai Pesanan</p>
             <p class="text-2xl font-bold text-coffee-700 dark:text-coffee-300">
-                Rp {{ number_format((float) $order->total_amount, 0, ',', '.') }}
+                {{ \App\Support\InputSanitizer::formatRupiah($order->total_amount) }}
             </p>
             <div class="mt-1 flex items-center justify-end gap-3 text-xs text-gray-500 dark:text-gray-400">
-                <span>DP 50%: <strong class="text-gray-700 dark:text-gray-200">Rp {{ number_format((float) ($order->dp_amount ?: $order->total_amount * 0.5), 0, ',', '.') }}</strong></span>
+                <span>DP 50%: <strong class="text-gray-700 dark:text-gray-200">{{ \App\Support\InputSanitizer::formatRupiah($order->dp_amount ?: $order->total_amount * 0.5) }}</strong></span>
                 <span>•</span>
-                <span>Sisa 50%: <strong class="text-gray-700 dark:text-gray-200">Rp {{ number_format((float) ($order->pelunasan_amount ?: $order->total_amount * 0.5), 0, ',', '.') }}</strong></span>
+                <span>Sisa 50%: <strong class="text-gray-700 dark:text-gray-200">{{ \App\Support\InputSanitizer::formatRupiah($order->pelunasan_amount ?: $order->total_amount * 0.5) }}</strong></span>
             </div>
         </div>
     </div>
@@ -202,22 +202,22 @@
 
                 @if ($order->customer)
                     <div class="flex items-start gap-4">
-                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-coffee-500 to-coffee-700 text-sm font-bold text-white shadow">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-sm font-bold text-white shadow-xs">
                             {{ $order->customer->initials() }}
                         </div>
 
                         <div class="min-w-0 flex-1">
-                            <p class="font-bold text-gray-800 dark:text-white">{{ $order->customer->name }}</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $order->customer->customer_code }} • {{ $order->customer->company ?: 'PT Kopi Nusantara Jaya' }}</p>
+                            <p class="break-words font-bold text-gray-800 dark:text-white">{{ $order->customer->name }}</p>
+                            <p class="break-words text-xs text-gray-500 dark:text-gray-400">{{ $order->customer->customer_code }} • {{ $order->customer->company ?: 'PT Kopi Nusantara Jaya' }}</p>
 
                             <dl class="mt-3 grid gap-3 text-xs sm:grid-cols-2">
-                                <div>
+                                <div class="min-w-0">
                                     <dt class="text-gray-400">Email</dt>
-                                    <dd class="font-semibold text-gray-700 dark:text-gray-200">{{ $order->customer->email }}</dd>
+                                    <dd class="break-all font-semibold text-gray-700 dark:text-gray-200">{{ $order->customer->email }}</dd>
                                 </div>
-                                <div>
+                                <div class="min-w-0">
                                     <dt class="text-gray-400">Telepon / WhatsApp</dt>
-                                    <dd class="font-semibold text-gray-700 dark:text-gray-200">{{ $order->customer->phone ?: '—' }}</dd>
+                                    <dd class="break-words font-semibold text-gray-700 dark:text-gray-200">{{ $order->customer->phone ?: '—' }}</dd>
                                 </div>
                             </dl>
                         </div>
@@ -227,12 +227,12 @@
                 @endif
 
                 <div class="mt-4 space-y-3 border-t border-gray-200/70 pt-4 text-xs dark:border-gray-700">
-                    <div>
+                    <div class="min-w-0">
                         <p class="font-semibold text-gray-400">
                             <i aria-hidden="true" class="fas fa-map-marker-alt mr-1 text-coffee-500"></i>
                             Alamat Pengiriman & Instalasi Pabrik:
                         </p>
-                        <p class="mt-1.5 rounded-xl border border-gray-200/60 bg-gray-50 p-3 font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-200">
+                        <p class="mt-1.5 break-words rounded-xl border border-gray-200/60 bg-gray-50 p-3 font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-200">
                             {{ $order->delivery_address ?: ($order->customer?->fullAddress() ?: 'Kawasan Industri MM2100 Blok C-4, Cikarang Barat, Bekasi') }}
                         </p>
                     </div>
@@ -277,14 +277,14 @@
                                             </a>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-3 text-gray-600 dark:text-gray-300">
-                                        Rp {{ number_format((float) $item->unit_price, 0, ',', '.') }}
+                                    <td class="whitespace-nowrap px-5 py-3 text-gray-600 tabular-nums dark:text-gray-300">
+                                        {{ \App\Support\InputSanitizer::formatRupiah($item->unit_price) }}
                                     </td>
-                                    <td class="px-5 py-3 text-center font-bold text-gray-700 dark:text-gray-200">
+                                    <td class="px-5 py-3 text-center font-bold text-gray-700 tabular-nums dark:text-gray-200">
                                         {{ $item->quantity }} Unit
                                     </td>
-                                    <td class="px-5 py-3 text-right font-bold text-gray-800 dark:text-gray-100">
-                                        Rp {{ number_format((float) $item->subtotal, 0, ',', '.') }}
+                                    <td class="whitespace-nowrap px-5 py-3 text-right font-bold text-gray-800 tabular-nums dark:text-gray-100">
+                                        {{ \App\Support\InputSanitizer::formatRupiah($item->subtotal) }}
                                     </td>
                                 </tr>
                             @endforeach
@@ -295,8 +295,8 @@
                                 <td colspan="3" class="px-5 py-3 text-right text-xs uppercase text-gray-500 dark:text-gray-400">
                                     Total Nilai PO
                                 </td>
-                                <td class="px-5 py-3 text-right text-base text-coffee-700 dark:text-coffee-300">
-                                    Rp {{ number_format((float) $order->total_amount, 0, ',', '.') }}
+                                <td class="whitespace-nowrap px-5 py-3 text-right text-base text-coffee-700 tabular-nums dark:text-coffee-300">
+                                    {{ \App\Support\InputSanitizer::formatRupiah($order->total_amount) }}
                                 </td>
                             </tr>
                         </tfoot>
@@ -341,8 +341,8 @@
                                         <span class="block text-[10px] text-gray-400">Percobaan ke-{{ $payment->attempt }}</span>
                                     </td>
                                     <td class="px-5 py-3 text-xs text-gray-600 dark:text-gray-300">{{ $payment->methodLabel() }}</td>
-                                    <td class="px-5 py-3 font-semibold text-gray-800 dark:text-gray-100">
-                                        Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}
+                                    <td class="whitespace-nowrap px-5 py-3 font-semibold text-gray-800 tabular-nums dark:text-gray-100">
+                                        {{ \App\Support\InputSanitizer::formatRupiah($payment->amount) }}
                                     </td>
                                     <td class="px-5 py-3">
                                         <x-admin.status-badge :status="$payment->status" />
@@ -427,7 +427,7 @@
                             <div class="p-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs">
                                 <div>
                                     <p class="font-bold text-gray-800 dark:text-white">Bukti Pembayaran DP 50%</p>
-                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">Nilai DP: Rp {{ number_format((float) ($order->dp_amount ?: $order->total_amount * 0.5), 0, ',', '.') }}</p>
+                                    <p class="text-[11px] text-gray-500 tabular-nums dark:text-gray-400">Nilai DP: {{ \App\Support\InputSanitizer::formatRupiah($order->dp_amount ?: $order->total_amount * 0.5) }}</p>
                                 </div>
                                 <a href="{{ $dpProofUrl }}" target="_blank"
                                    class="inline-flex items-center gap-1 rounded-lg bg-coffee-50 px-2.5 py-1 text-xs font-bold text-coffee-700 hover:bg-coffee-100 dark:bg-coffee-950/60 dark:text-coffee-300">
@@ -442,7 +442,7 @@
                         <div class="space-y-4">
                             <div class="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800/50">
                                 <p class="font-bold mb-1"><i class="fas fa-exclamation-triangle mr-1"></i> Perlu Verifikasi Finance</p>
-                                Periksa apakah mutasi rekening penerima sesuai dengan nominal <strong>Rp {{ number_format((float) ($order->dp_amount ?: $order->total_amount * 0.5), 0, ',', '.') }}</strong>.
+                                Periksa apakah mutasi rekening penerima sesuai dengan nominal <strong class="tabular-nums">{{ \App\Support\InputSanitizer::formatRupiah($order->dp_amount ?: $order->total_amount * 0.5) }}</strong>.
                             </div>
 
                             {{-- Tombol 1: VERIFIKASI VALID (REAL) --}}
@@ -567,7 +567,7 @@
                                 <div class="p-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs">
                                     <div>
                                         <p class="font-bold text-gray-800 dark:text-white">Bukti Pelunasan Sisa 50%</p>
-                                        <p class="text-[11px] text-gray-500 dark:text-gray-400">Nilai: Rp {{ number_format((float) ($order->pelunasan_amount ?: $order->total_amount * 0.5), 0, ',', '.') }}</p>
+                                        <p class="text-[11px] text-gray-500 tabular-nums dark:text-gray-400">Nilai: {{ \App\Support\InputSanitizer::formatRupiah($order->pelunasan_amount ?: $order->total_amount * 0.5) }}</p>
                                     </div>
                                     <a href="{{ $pelunasanProofUrl }}" target="_blank"
                                        class="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-bold text-zinc-800 hover:bg-zinc-200">

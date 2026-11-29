@@ -57,14 +57,14 @@
                     </div>
                 @endif
             </div>
-            <div class="zigzag-content">
-                <h2>{{ $cocoaCategory->name ?? 'Mesin Pengolahan Kakao' }}</h2>
+            <div class="zigzag-content min-w-0">
+                <h2 class="break-words">MD-Cocoa Series — Mesin Pengolahan Kakao</h2>
                 @if ($cocoaCategory?->tagline)
-                    <p class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 -mt-2 mb-2">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 -mt-2 mb-2 break-words">
                         {{ $cocoaCategory->tagline }}
                     </p>
                 @endif
-                <p>
+                <p class="break-words">
                     {{ $cocoaCategory?->description ?? 'Lini mesin pengolahan kakao terintegrasi dari tahap fermentasi, pengeringan, roasting presisi, hingga pemisahan kulit dan penggilingan halus. Dirancang untuk menghasilkan cocoa mass, butter, dan powder berkualitas ekspor.' }}
                 </p>
                 <div class="zigzag-features">
@@ -74,7 +74,7 @@
                 </div>
                 <div class="zigzag-actions">
                     <a href="{{ route('products.cocoa') }}" class="btn-zigzag">
-                        Lihat Koleksi Kakao <i class="fas fa-arrow-right"></i>
+                        Lihat MD-Cocoa Series <i class="fas fa-arrow-right"></i>
                     </a>
                 </div>
             </div>
@@ -93,19 +93,19 @@
                     <div class="w-full h-full min-h-[260px] rounded-2xl bg-gradient-to-br from-stone-900 via-stone-800 to-zinc-950 flex flex-col items-center justify-center text-white/30 p-8 text-center border border-stone-800 shadow-inner">
                         <i class="fas fa-coffee text-5xl mb-3 opacity-25"></i>
                         <span class="text-xs uppercase font-bold tracking-widest text-stone-400">
-                            {{ $coffeeCategory->name ?? 'Mesin Pengolahan Kopi' }}
+                            MD-Coffee Series
                         </span>
                     </div>
                 @endif
             </div>
-            <div class="zigzag-content">
-                <h2>{{ $coffeeCategory->name ?? 'Mesin Pengolahan Kopi' }}</h2>
+            <div class="zigzag-content min-w-0">
+                <h2 class="break-words">MD-Coffee Series — Mesin Pengolahan Kopi</h2>
                 @if ($coffeeCategory?->tagline)
-                    <p class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 -mt-2 mb-2">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 -mt-2 mb-2 break-words">
                         {{ $coffeeCategory->tagline }}
                     </p>
                 @endif
-                <p>
+                <p class="break-words">
                     {{ $coffeeCategory?->description ?? 'Rangkaian mesin pengolahan kopi dari sortasi biji, pencucian, roasting otomatis kendali profil PLC, hingga penggilingan presisi untuk menjaga kestabilan aroma dan konsistensi cita rasa kopi specialty.' }}
                 </p>
                 <div class="zigzag-features">
@@ -115,7 +115,7 @@
                 </div>
                 <div class="zigzag-actions">
                     <a href="{{ route('products.coffee') }}" class="btn-zigzag">
-                        Lihat Koleksi Kopi <i class="fas fa-arrow-right"></i>
+                        Lihat MD-Coffee Series <i class="fas fa-arrow-right"></i>
                     </a>
                 </div>
             </div>
@@ -167,9 +167,9 @@
             <div class="stat-card">
                 <span class="stat-prefix">Katalog Produk</span>
                 <div class="stat-number">
-                    {{ !empty($stats['kategori']) && $stats['kategori'] > 0 ? $stats['kategori'].'+' : '150+' }}
+                    {{ !empty($stats['mesin']) && $stats['mesin'] > 0 ? $stats['mesin'].'+' : '150+' }}
                 </div>
-                <p class="stat-label">Model &amp; Kategori Mesin</p>
+                <p class="stat-label">Model Mesin MD-Coffee &amp; MD-Cocoa</p>
             </div>
             <div class="stat-card">
                 <span class="stat-prefix">Distribusi Unit</span>

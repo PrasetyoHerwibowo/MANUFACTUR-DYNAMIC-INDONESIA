@@ -13,7 +13,8 @@
         <div class="space-y-5 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-7 dark:border-slate-700 dark:bg-slate-900">
             <h2 class="text-base font-extrabold text-stone-900 dark:text-white">Identitas perusahaan</h2>
 
-            <x-admin.input name="name" label="Nama perusahaan" :value="$profile->name" required />
+            <x-admin.input name="name" label="Nama perusahaan" :value="$profile->name" required
+                           maxlength="150" data-input-filter="strict_text" />
 
             <x-admin.input name="tagline" label="Tagline" :value="$profile->tagline"
                            hint="Kalimat singkat yang muncul di bawah nama perusahaan pada beranda." />
@@ -38,14 +39,20 @@
         <div class="space-y-5 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-7 dark:border-slate-700 dark:bg-slate-900">
             <h2 class="text-base font-extrabold text-stone-900 dark:text-white">Kontak &amp; lokasi</h2>
 
-            <x-admin.input name="address" label="Alamat" :value="$profile->address" />
-            <x-admin.input name="city" label="Kota / provinsi" :value="$profile->city" />
+            <x-admin.input name="address" label="Alamat" :value="$profile->address"
+                           maxlength="255" data-input-filter="address" />
+            <x-admin.input name="city" label="Kota / provinsi" :value="$profile->city"
+                           maxlength="100" data-input-filter="address" />
 
             <div class="grid gap-5 sm:grid-cols-2">
-                <x-admin.input name="phone" label="Telepon" :value="$profile->phone" placeholder="(0341) 123456" />
+                <x-admin.input name="phone" label="Telepon" :value="$profile->phone" placeholder="0341123456"
+                               maxlength="20" inputmode="numeric" data-input-filter="phone"
+                               hint="Hanya angka tanpa tanda +, -, atau spasi." />
                 <x-admin.input name="whatsapp" label="WhatsApp" :value="$profile->whatsapp" placeholder="628123456789"
-                               hint="Gunakan format internasional tanpa tanda +." />
-                <x-admin.input name="email" label="Email" type="email" :value="$profile->email" />
+                               maxlength="20" inputmode="numeric" data-input-filter="phone"
+                               hint="Gunakan format internasional hanya angka tanpa tanda +." />
+                <x-admin.input name="email" label="Email" type="email" :value="$profile->email"
+                               maxlength="150" data-input-filter="email" />
                 <x-admin.input name="website" label="Website" :value="$profile->website" placeholder="www.manufacturdynamic.co.id" />
             </div>
 

@@ -61,6 +61,7 @@ class PaymentApiController extends Controller
         return [
             'bank_account' => 'BCA Corporate (088-2930-112)',
             'bank_name' => 'Bank BCA Corporate',
+            'bank_name' => 'Bank BCA Corporate',
             'account_number' => '088-2930-112',
             'account_holder' => 'PT Manufactur Dynamic Indonesia',
         ];

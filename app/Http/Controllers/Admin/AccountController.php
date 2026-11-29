@@ -29,10 +29,14 @@ class AccountController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'string', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'name' => ['required', 'string', 'max:150', 'regex:' . \App\Support\InputSanitizer::NAME_REGEX],
+            'email' => ['required', 'string', 'email', 'max:150', 'regex:' . \App\Support\InputSanitizer::EMAIL_REGEX, Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:' . \App\Support\InputSanitizer::PHONE_REGEX],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'name.regex' => 'Nama lengkap hanya boleh berisi huruf dan spasi.',
+            'phone.regex' => 'Nomor telepon hanya boleh berisi angka (tanpa +, -, atau spasi).',
+            'email.regex' => 'Format email tidak valid.',
         ]);
 
         $uploadedAvatar = null;

@@ -25,14 +25,14 @@
             label="Kunjungan Perbaikan"
             :value="number_format($stats['dijadwalkan'], 0, ',', '.')"
             icon="fas fa-calendar-alt"
-            gradient="stat-card-gradient-4"
+            gradient="stat-card-gradient-3"
             note="Teknisi dijadwalkan" />
 
         <x-admin.stat-card
             label="Perbaikan Selesai"
             :value="number_format($stats['selesai'], 0, ',', '.')"
             icon="fas fa-check-circle"
-            gradient="stat-card-gradient-5"
+            gradient="stat-card-gradient-4"
             :note="$stats['ditolak'].' klaim ditolak'" />
     </div>
 
@@ -78,7 +78,7 @@
     </div>
 
     {{-- Tabel klaim garansi --}}
-    <div class="glass-card overflow-hidden rounded-2xl shadow-lg">
+    <div class="glass-card overflow-hidden rounded-2xl shadow-xs">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 <thead class="bg-gray-50 text-left text-xs font-bold uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
@@ -103,12 +103,12 @@
                                 @endif
                             </td>
                             <td class="px-5 py-4">
-                                <p class="font-semibold text-gray-800 dark:text-gray-100">{{ $claim->customer?->name ?? ($claim->user?->name ?? 'Pelanggan') }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $claim->customer?->company ?? ($claim->user?->company ?? '-') }}</p>
+                                <p class="max-w-[220px] truncate font-semibold text-gray-800 dark:text-gray-100" title="{{ $claim->customer?->name ?? ($claim->user?->name ?? 'Pelanggan') }}">{{ $claim->customer?->name ?? ($claim->user?->name ?? 'Pelanggan') }}</p>
+                                <p class="max-w-[220px] truncate text-xs text-gray-500 dark:text-gray-400" title="{{ $claim->customer?->company ?? ($claim->user?->company ?? '-') }}">{{ $claim->customer?->company ?? ($claim->user?->company ?? '-') }}</p>
                             </td>
                             <td class="px-5 py-4">
-                                <p class="font-medium text-gray-800 dark:text-gray-200">{{ $claim->machine_model ?? 'Mesin Industri' }}</p>
-                                <p class="font-mono text-xs text-coffee-600 dark:text-coffee-400">{{ $claim->serial_number }}</p>
+                                <p class="max-w-[220px] truncate font-medium text-gray-800 dark:text-gray-200" title="{{ $claim->machine_model ?? 'Mesin Industri' }}">{{ $claim->machine_model ?? 'Mesin Industri' }}</p>
+                                <p class="max-w-[220px] truncate font-mono text-xs text-coffee-600 dark:text-coffee-400" title="{{ $claim->serial_number }}">{{ $claim->serial_number }}</p>
                             </td>
                             <td class="whitespace-nowrap px-5 py-4">
                                 @if ($claim->warranty_status === 'dalam_garansi')

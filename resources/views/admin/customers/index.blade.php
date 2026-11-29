@@ -30,9 +30,9 @@
 
         <x-admin.stat-card
             label="Nilai Pembayaran Lunas"
-            :value="'Rp '.number_format($stats['nilai_lunas'], 0, ',', '.')"
+            :value="\App\Support\InputSanitizer::formatRupiah($stats['nilai_lunas'])"
             icon="fas fa-hand-holding-usd"
-            gradient="stat-card-gradient-5"
+            gradient="stat-card-gradient-4"
             note="Seluruh pelanggan" />
     </div>
 
@@ -61,7 +61,7 @@
 
     </div>
 
-    <div class="glass-card overflow-hidden rounded-2xl shadow-lg">
+    <div class="glass-card overflow-hidden rounded-2xl shadow-xs">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 <thead class="bg-gray-50 text-left text-xs font-bold uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
@@ -80,13 +80,14 @@
                         <tr class="align-top transition hover:bg-gray-50 dark:hover:bg-gray-800/50">
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-3">
-                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-coffee-500 to-coffee-700 text-xs font-bold text-white">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
                                         {{ $customer->initials() }}
                                     </div>
 
                                     <div class="min-w-0">
                                         <a href="{{ route('admin.customers.show', $customer) }}"
-                                           class="font-semibold text-gray-800 transition hover:text-coffee-600 dark:text-gray-100 dark:hover:text-coffee-400">
+                                           title="{{ $customer->name }}"
+                                           class="block max-w-[220px] truncate font-semibold text-gray-800 transition hover:text-coffee-600 dark:text-gray-100 dark:hover:text-coffee-400">
                                             {{ $customer->name }}
                                         </a>
                                         <span class="block font-mono text-[10px] text-gray-400">{{ $customer->customer_code }}</span>
@@ -95,20 +96,20 @@
                             </td>
 
                             <td class="px-5 py-3.5">
-                                <p class="text-xs font-semibold text-gray-700 dark:text-gray-200">{{ $customer->email }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $customer->phone ?: '—' }}</p>
+                                <p class="max-w-[220px] truncate text-xs font-semibold text-gray-700 dark:text-gray-200" title="{{ $customer->email }}">{{ $customer->email }}</p>
+                                <p class="max-w-[220px] truncate text-xs text-gray-500 tabular-nums dark:text-gray-400" title="{{ $customer->phone ?: '—' }}">{{ $customer->phone ?: '—' }}</p>
                             </td>
 
                             <td class="hidden px-5 py-3.5 text-xs text-gray-600 dark:text-gray-300 lg:table-cell">
-                                {{ $customer->fullAddress() }}
+                                <p class="max-w-[240px] truncate" title="{{ $customer->fullAddress() }}">{{ $customer->fullAddress() }}</p>
 
                                 @if ($customer->company)
-                                    <span class="block text-[10px] text-gray-400">{{ $customer->company }}</span>
+                                    <span class="block max-w-[240px] truncate text-[10px] text-gray-400" title="{{ $customer->company }}">{{ $customer->company }}</span>
                                 @endif
                             </td>
 
                             <td class="px-5 py-3.5 text-center">
-                                <span class="inline-flex min-w-8 items-center justify-center rounded-full bg-coffee-100 px-2.5 py-1 text-xs font-bold text-coffee-700 dark:bg-coffee-500/15 dark:text-coffee-300">
+                                <span class="inline-flex min-w-8 items-center justify-center rounded-full bg-coffee-100 px-2.5 py-1 text-xs font-bold text-coffee-700 tabular-nums dark:bg-coffee-500/15 dark:text-coffee-300">
                                     {{ $customer->orders_count }}
                                 </span>
 
@@ -117,8 +118,8 @@
                                 @endif
                             </td>
 
-                            <td class="hidden px-5 py-3.5 font-semibold text-gray-800 dark:text-gray-100 xl:table-cell">
-                                Rp {{ number_format((float) ($customer->total_lunas ?? 0), 0, ',', '.') }}
+                            <td class="hidden whitespace-nowrap px-5 py-3.5 font-semibold text-gray-800 tabular-nums dark:text-gray-100 xl:table-cell">
+                                {{ \App\Support\InputSanitizer::formatRupiah($customer->total_lunas ?? 0) }}
                             </td>
 
                             <td class="px-5 py-3.5">

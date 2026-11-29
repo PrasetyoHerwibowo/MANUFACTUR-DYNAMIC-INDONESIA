@@ -34,15 +34,12 @@ class ServiceApiController extends Controller
                 $days = 60;
             }
 
-            $cacheKey = "api_available_service_dates_{$days}";
-            $schedules = Cache::remember($cacheKey, 30, function () use ($days) {
-                return ServiceSchedule::getUpcomingSchedule($days);
-            });
+            $schedules = ServiceSchedule::getUpcomingSchedule($days);
 
             return response()->json([
                 'success' => true,
                 'data' => $schedules,
-            ]);
+            ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         } catch (Throwable $e) {
             Log::error('ServiceApiController@availableDates error: ' . $e->getMessage());
 

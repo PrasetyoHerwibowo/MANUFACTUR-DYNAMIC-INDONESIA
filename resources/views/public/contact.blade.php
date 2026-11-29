@@ -194,6 +194,7 @@
         display: flex;
         flex-direction: column;
         gap: 20px;
+        min-width: 0;
     }
 
     .hub-header {
@@ -325,6 +326,7 @@
         color: #09090b;
         line-height: 1.4;
         word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     .dark .hub-item-val {
@@ -336,6 +338,8 @@
         color: #71717a;
         margin-top: 4px;
         line-height: 1.5;
+        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     .dark .hub-item-sub {
@@ -495,6 +499,8 @@
         padding: 40px;
         border: 1px solid #e4e4e7;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+        min-width: 0;
+        overflow: hidden;
     }
 
     .dark .contact-form-card {
@@ -809,11 +815,14 @@
         display: flex;
         align-items: center;
         gap: 12px;
+        min-width: 0;
+        flex: 1;
     }
 
     .map-footer-info i {
         font-size: 16px;
         color: #09090b;
+        flex-shrink: 0;
     }
 
     .dark .map-footer-info i {
@@ -824,6 +833,8 @@
         font-size: 13.5px;
         font-weight: 600;
         color: #27272a;
+        word-break: break-word;
+        overflow-wrap: anywhere;
     }
 
     .dark .map-footer-info span {
@@ -1334,44 +1345,67 @@
                 </div>
 
                 {{-- SISI KANAN: FORMULIR KONSULTASI & RFQ --}}
-                <div class="contact-form-card">
+                <div class="contact-form-card min-w-0 overflow-hidden">
                     <div class="form-card-header">
                         <h3>Kirim Formulir Konsultasi</h3>
-                    
+                    </div>
 
                     @if ($prefilledMachine)
-                        <div class="inquiry-notice-banner">
-                            <i class="fas fa-circle-info"></i>
-                            <div>
+                        <div class="inquiry-notice-banner min-w-0 overflow-hidden">
+                            <i class="fas fa-circle-info shrink-0"></i>
+                            <div class="min-w-0 break-words [overflow-wrap:anywhere]">
                                 Anda sedang mengonsultasikan model mesin: <strong>"{{ $prefilledMachine }}"</strong>. Formulir di bawah telah disesuaikan secara otomatis.
                             </div>
                         </div>
                     @endif
 
-                    <form id="contactForm" onsubmit="handleContactSubmit(event)">
+                    <div id="contactFormError" class="hidden mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300 break-words"></div>
+
+                    <form id="contactForm" onsubmit="handleContactSubmit(event)" novalidate>
                         <div class="form-field-grid">
-                            <div class="form-field-group">
+                            <div class="form-field-group min-w-0">
                                 <label for="contactName">Nama Lengkap <span class="req">*</span></label>
-                                <input type="text" id="contactName" class="form-field-control" placeholder="Contoh: Budi Santoso" required>
+                                <input type="text" id="contactName" class="form-field-control"
+                                       placeholder="Contoh: Budi Santoso"
+                                       maxlength="150"
+                                       autocomplete="name"
+                                       oninput="this.value = this.value.replace(/[^\p{L}\s]/gu, '').slice(0, 150)"
+                                       required>
+                                <small class="mt-1 text-[11px] text-stone-400">Hanya huruf dan spasi, maks. 150 karakter.</small>
                             </div>
-                            <div class="form-field-group">
+                            <div class="form-field-group min-w-0">
                                 <label for="contactEmail">Alamat Email <span class="req">*</span></label>
-                                <input type="email" id="contactEmail" class="form-field-control" placeholder="email@perusahaan.com" required>
+                                <input type="email" id="contactEmail" class="form-field-control"
+                                       placeholder="email@perusahaan.com"
+                                       maxlength="150"
+                                       autocomplete="email"
+                                       oninput="this.value = this.value.replace(/[^a-zA-Z0-9._@-]/g, '').slice(0, 150)"
+                                       required>
                             </div>
                         </div>
 
                         <div class="form-field-grid">
-                            <div class="form-field-group">
+                            <div class="form-field-group min-w-0">
                                 <label for="contactPhone">No. WhatsApp / Telepon <span class="req">*</span></label>
-                                <input type="tel" id="contactPhone" class="form-field-control" placeholder="+62 812 xxxx xxxx" required>
+                                <input type="tel" id="contactPhone" class="form-field-control"
+                                       placeholder="Contoh: 081234567890"
+                                       inputmode="numeric"
+                                       minlength="8"
+                                       maxlength="20"
+                                       autocomplete="tel"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 20)"
+                                       required>
+                                <small class="mt-1 text-[11px] text-stone-400">Masukkan nomor aktif yang terhubung ke WhatsApp.</small>
                             </div>
-                            <div class="form-field-group">
+                            <div class="form-field-group min-w-0">
                                 <label for="contactCompany">Nama Perusahaan / Kelompok Tani</label>
-                                <input type="text" id="contactCompany" class="form-field-control" placeholder="PT / CV / Koperasi / UKM">
+                                <input type="text" id="contactCompany" class="form-field-control"
+                                       placeholder="PT / CV / Koperasi / UKM"
+                                       maxlength="150">
                             </div>
                         </div>
 
-                        <div class="form-field-group">
+                        <div class="form-field-group min-w-0">
                             <label for="contactProduct">Lini Produk / Kategori Solusi <span class="req">*</span></label>
                             <select id="contactProduct" class="form-field-control" required>
                                 <option value="">-- Pilih Kategori Kebutuhan --</option>
@@ -1389,9 +1423,10 @@
                             </select>
                         </div>
 
-                        <div class="form-field-group">
+                        <div class="form-field-group min-w-0">
                             <label for="contactMessage">Rincian Kebutuhan / Pertanyaan Teknis <span class="req">*</span></label>
                             <textarea id="contactMessage" class="form-field-control"
+                                      maxlength="2000"
                                       placeholder="Sampaikan kapasitas produksi yang diinginkan (kg/jam atau kg/batch), daya listrik yang tersedia, spesifikasi material, atau batas timeline proyek Anda."
                                       required>{{ $prefilledMachine ? 'Halo, saya tertarik untuk berkonsultasi mengenai unit mesin: ' . $prefilledMachine . '. Mohon informasi spesifikasi teknis dan penawaran harganya.' : '' }}</textarea>
                         </div>
@@ -1471,19 +1506,63 @@
 <script>
 function handleContactSubmit(e) {
     e.preventDefault();
-    const name = document.getElementById('contactName')?.value.trim() || '';
-    const email = document.getElementById('contactEmail')?.value.trim() || '';
-    const phone = document.getElementById('contactPhone')?.value.trim() || '';
-    const comp = document.getElementById('contactCompany')?.value.trim() || '-';
-    const product = document.getElementById('contactProduct')?.value.trim() || 'Konsultasi Umum';
-    const message = document.getElementById('contactMessage')?.value.trim() || '';
+    const errorBox = document.getElementById('contactFormError');
+    const showError = (msg) => {
+        if (!errorBox) return;
+        errorBox.textContent = msg;
+        errorBox.classList.remove('hidden');
+        errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    if (errorBox) {
+        errorBox.textContent = '';
+        errorBox.classList.add('hidden');
+    }
+
+    const name = (document.getElementById('contactName')?.value || '').trim();
+    const email = (document.getElementById('contactEmail')?.value || '').trim();
+    const phone = (document.getElementById('contactPhone')?.value || '').trim();
+    const comp = (document.getElementById('contactCompany')?.value || '').trim();
+    const product = (document.getElementById('contactProduct')?.value || '').trim();
+    const message = (document.getElementById('contactMessage')?.value || '').trim();
+
+    const nameRegex = /^[\p{L}\s]{1,150}$/u;
+    const emailRegex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const phoneRegex = /^[0-9]{8,20}$/;
+    const strictTextRegex = /^[\p{L}\p{N}\s.,\/():;\-!?&%'"\r\n]+$/u;
+
+    if (!name || !nameRegex.test(name)) {
+        showError('Nama lengkap wajib diisi dan hanya boleh berisi huruf serta spasi (maks. 150 karakter).');
+        return;
+    }
+    if (!email || !emailRegex.test(email) || email.length > 150) {
+        showError('Format alamat email tidak valid. Gunakan huruf, angka, titik (.), garis bawah (_), atau tanda hubung (-).');
+        return;
+    }
+    if (!phone || !phoneRegex.test(phone)) {
+        showError('Nomor WhatsApp / telepon hanya boleh berisi angka (8–20 digit, tanpa spasi atau tanda + / -).');
+        return;
+    }
+    if (comp && (!strictTextRegex.test(comp) || comp.length > 150)) {
+        showError('Nama perusahaan hanya boleh berisi huruf, angka, spasi, dan tanda baca standar (maks. 150 karakter).');
+        return;
+    }
+    if (!product) {
+        showError('Silakan pilih lini produk atau kategori solusi terlebih dahulu.');
+        return;
+    }
+    if (!message || !strictTextRegex.test(message) || message.length > 2000) {
+        showError('Mohon lengkapi rincian kebutuhan mesin Anda (maksimal 2.000 karakter).');
+        return;
+    }
+
+    const compLabel = comp || '-';
 
     @if ($wa)
         const waNumber = '{{ $wa }}';
         const waText = encodeURIComponent(
             `*KONSULTASI MESIN — ${product}*\n\n` +
             `*Nama Lengkap:* ${name}\n` +
-            `*Perusahaan/Usaha:* ${comp}\n` +
+            `*Perusahaan/Usaha:* ${compLabel}\n` +
             `*Email:* ${email}\n` +
             `*No. Kontak:* ${phone}\n` +
             `*Produk / Kebutuhan:* ${product}\n\n` +

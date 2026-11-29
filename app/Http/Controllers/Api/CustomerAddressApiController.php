@@ -87,10 +87,13 @@ class CustomerAddressApiController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'address' => ['required', 'string', 'min:5', 'max:500'],
-            'label' => ['nullable', 'string', 'max:100'],
+            'address' => ['required', 'string', 'min:5', 'max:255', 'regex:' . \App\Support\InputSanitizer::ADDRESS_REGEX],
+            'label' => ['nullable', 'string', 'max:100', 'regex:' . \App\Support\InputSanitizer::STRICT_TEXT_REGEX],
             'is_default' => ['nullable', 'boolean'],
             'email' => ['nullable', 'string', 'max:150'],
+        ], [
+            'address.max' => 'Alamat lengkap maksimal 255 karakter.',
+            'address.regex' => 'Alamat hanya boleh berisi huruf, angka, dan tanda baca standar.',
         ]);
 
         try {

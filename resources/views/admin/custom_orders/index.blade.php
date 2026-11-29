@@ -6,20 +6,35 @@
 
 @section('content')
     <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 p-5 text-white shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wider text-white/80">Total Pengajuan</p>
-            <p class="mt-2 text-3xl font-extrabold">{{ $stats['total'] }}</p>
-            <p class="mt-1 text-xs text-white/80">Semua permintaan custom</p>
+        <div class="stat-card-gradient-1 flex flex-col justify-between rounded-2xl bg-white p-5 text-zinc-900 transition hover:border-zinc-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-3 flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Total Pengajuan</p>
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-900 ring-1 ring-zinc-200/80">
+                    <i aria-hidden="true" class="fas fa-sliders-h text-xs"></i>
+                </div>
+            </div>
+            <p class="text-3xl font-extrabold tracking-tight text-zinc-950 tabular-nums dark:text-white">{{ number_format($stats['total'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-xs text-zinc-500">Semua permintaan custom</p>
         </div>
-        <div class="rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 p-5 text-white shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wider text-white/80">Penawaran Dikirim</p>
-            <p class="mt-2 text-3xl font-extrabold">{{ $stats['quoted'] }}</p>
-            <p class="mt-1 text-xs text-white/80">Menunggu persetujuan customer</p>
+        <div class="stat-card-gradient-3 flex flex-col justify-between rounded-2xl bg-white p-5 text-zinc-900 transition hover:border-zinc-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-3 flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Penawaran Dikirim</p>
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
+                    <i aria-hidden="true" class="fas fa-paper-plane text-xs"></i>
+                </div>
+            </div>
+            <p class="text-3xl font-extrabold tracking-tight text-zinc-950 tabular-nums dark:text-white">{{ number_format($stats['quoted'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-xs text-zinc-500">Menunggu persetujuan customer</p>
         </div>
-        <div class="rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wider text-white/80">Disetujui (Jadi PO)</p>
-            <p class="mt-2 text-3xl font-extrabold">{{ $stats['accepted'] }}</p>
-            <p class="mt-1 text-xs text-white/80">Masuk ke pesanan DP 50%</p>
+        <div class="stat-card-gradient-4 flex flex-col justify-between rounded-2xl bg-white p-5 text-zinc-900 transition hover:border-zinc-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-3 flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Disetujui (Jadi PO)</p>
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70">
+                    <i aria-hidden="true" class="fas fa-check-circle text-xs"></i>
+                </div>
+            </div>
+            <p class="text-3xl font-extrabold tracking-tight text-zinc-950 tabular-nums dark:text-white">{{ number_format($stats['accepted'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-xs text-zinc-500">Masuk ke pesanan DP 50%</p>
         </div>
     </div>
 
@@ -85,20 +100,20 @@
                                 </div>
                             </td>
                             <td class="px-4 py-3.5">
-                                <p class="font-semibold text-gray-900 dark:text-white">{{ $co->customer?->company ?? 'Mitra Pelanggan' }}</p>
-                                <p class="text-xs text-gray-500">{{ $co->customer?->name ?? '-' }} · {{ $co->customer?->phone ?? '-' }}</p>
+                                <p class="max-w-[220px] truncate font-semibold text-gray-900 dark:text-white" title="{{ $co->customer?->company ?? 'Mitra Pelanggan' }}">{{ $co->customer?->company ?? 'Mitra Pelanggan' }}</p>
+                                <p class="max-w-[220px] truncate text-xs text-gray-500" title="{{ ($co->customer?->name ?? '-') . ' · ' . ($co->customer?->phone ?? '-') }}">{{ $co->customer?->name ?? '-' }} · {{ $co->customer?->phone ?? '-' }}</p>
                             </td>
                             <td class="px-4 py-3.5">
-                                <p class="font-semibold text-gray-900 dark:text-white">{{ $co->machine_name }} ({{ $co->quantity }} unit)</p>
-                                <p class="text-xs text-gray-500">Kapasitas: <strong>{{ $co->desired_capacity }}</strong> · Daya: {{ $co->power_source }}</p>
+                                <p class="max-w-[240px] truncate font-semibold text-gray-900 dark:text-white" title="{{ $co->machine_name }} ({{ $co->quantity }} unit)">{{ $co->machine_name }} ({{ $co->quantity }} unit)</p>
+                                <p class="max-w-[240px] truncate text-xs text-gray-500" title="Kapasitas: {{ $co->desired_capacity }} · Daya: {{ $co->power_source }}">Kapasitas: <strong>{{ $co->desired_capacity }}</strong> · Daya: {{ $co->power_source }}</p>
                                 @if ($co->desired_dimension)
-                                    <p class="text-xs text-gray-500">Ukuran: {{ $co->desired_dimension }}</p>
+                                    <p class="max-w-[240px] truncate text-xs text-gray-500" title="{{ $co->desired_dimension }}">Ukuran: {{ $co->desired_dimension }}</p>
                                 @endif
                             </td>
-                            <td class="px-4 py-3.5">
+                            <td class="whitespace-nowrap px-4 py-3.5 tabular-nums">
                                 @if ($co->quoted_price)
                                     <span class="font-bold text-emerald-700 dark:text-emerald-400">
-                                        Rp {{ number_format((float) $co->quoted_price, 0, ',', '.') }}
+                                        {{ \App\Support\InputSanitizer::formatRupiah($co->quoted_price) }}
                                     </span>
                                 @else
                                     <span class="text-xs italic text-amber-600 dark:text-amber-400">Belum ditetapkan</span>

@@ -57,11 +57,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::middleware('admin')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/realtime-pulse', [DashboardController::class, 'realtimePulse'])->name('realtime.pulse');
 
-        // Jenis mesin (kategori)
-        Route::resource('categories', AdminCategoryController::class)
-            ->except('show')
-            ->parameters(['categories' => 'category']);
+        // Jenis mesin sudah disederhanakan menjadi 2 seri tetap (MD-Coffee Series & MD-Cocoa Series)
+        Route::redirect('categories', '/admin/machines');
 
         // Model mesin (fungsi mesin dan spesifikasi)
         Route::resource('machines', AdminMachineController::class)
@@ -121,4 +120,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('akun/password', [AccountController::class, 'updatePassword'])->name('account.password');
     });
 });
+
+// Callback Google OAuth 2.0 untuk Aplikasi Mobile
+Route::get('/auth/google/callback', [\App\Http\Controllers\Api\AuthController::class, 'googleOAuthCallback'])
+    ->name('google.oauth.callback');
 

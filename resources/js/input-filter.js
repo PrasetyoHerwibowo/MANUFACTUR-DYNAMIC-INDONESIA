@@ -30,10 +30,35 @@ export const INPUT_FILTERS = {
         note: 'huruf, spasi, tanda hubung (-), dan tanda &',
     },
 
-    // Nama orang: hanya huruf dan spasi. Dipakai pada nama pelanggan.
+    // Nama orang: hanya huruf dan spasi.
     name: {
         disallowed: /[^\p{L}\s]/u,
-        note: 'huruf dan spasi',
+        note: 'huruf dan spasi saja',
+    },
+
+    // Nomor telepon / WhatsApp: hanya digit 0-9.
+    phone: {
+        disallowed: /[^0-9]/u,
+        note: 'angka saja, tanpa tanda +, -, atau spasi',
+    },
+
+    // Alamat email: huruf, angka, @, titik, garis bawah, dan tanda hubung.
+    email: {
+        disallowed: /[^a-zA-Z0-9@._-]/u,
+        note: 'huruf, angka, @, titik (.), garis bawah (_), dan tanda hubung (-)',
+    },
+
+    // Alamat: huruf, angka, spasi, dan tanda baca alamat standar.
+    address: {
+        disallowed: /[^\p{L}\p{N}\s.,\/()-]/u,
+        note: 'huruf, angka, spasi, dan tanda baca standar (.,/-())',
+    },
+
+    // Teks ketat (nama mesin, deskripsi, material, spesifikasi, catatan):
+    // huruf, angka, spasi, dan tanda baca standar.
+    strict_text: {
+        disallowed: /[^\p{L}\p{N}\s.,\/():;\-!?&%'"\r\n]/u,
+        note: 'huruf, angka, spasi, dan tanda baca standar',
     },
 
     // Tagline singkat: huruf dan angka, dengan spasi sebagai pemisah kata.
@@ -52,17 +77,28 @@ export const INPUT_FILTERS = {
 
     // Teks berketerangan resmi (deskripsi jenis mesin & catatan pesanan):
     // huruf, angka, spasi, dan tanda baca. Simbol @ # $ % ^ * serta tanda <
-    // dan > tidak diperbolehkan. Selaras dengan TEXT_PATTERN pada
-    // CategoryController dan OrderController.
+    // dan > tidak diperbolehkan.
     punctuation: {
         disallowed: /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F<>@#$%^*\u00A0\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/u,
         note: 'huruf, angka, dan tanda baca',
     },
 
-    // Hanya angka: dipakai pada kode pos, harga satuan, dan jumlah pesanan.
+    // Hanya angka bulat: dipakai pada harga, kapasitas, phase, dan jumlah.
     digits: {
         disallowed: /[^0-9]/u,
-        note: 'angka',
+        note: 'angka saja, tanpa titik atau koma',
+    },
+
+    // Angka desimal menggunakan titik (.): dipakai pada daya, dimensi, bobot.
+    decimal: {
+        disallowed: /[^0-9.]/u,
+        note: 'angka dan tanda titik (.) saja',
+    },
+
+    // Kode / tipe model mesin: huruf, angka, spasi, -, dan /.
+    model_code: {
+        disallowed: /[^a-zA-Z0-9\-\/\s]/u,
+        note: 'huruf, angka, spasi, -, dan /',
     },
 };
 
@@ -109,7 +145,7 @@ function insertAtCaret(field, text) {
 
 /** Tampilkan peringatan singkat bahwa ada karakter yang ditolak. */
 function showWarning(field, rule) {
-    const wrapper = field.parentElement;
+    const wrapper = field.closest('[data-input-warning-host]') ?? field.parentElement;
 
     if (!wrapper) {
         return;
@@ -157,9 +193,15 @@ function cleanField(field, rule) {
 
 /** Pasang filter karakter pada sebuah kolom formulir. */
 function attachFilter(field, rule) {
+    if (field.dataset.inputFilterBound === '1') {
+        return;
+    }
+
+    field.dataset.inputFilterBound = '1';
+
     // Karakter salah ketik ditahan sebelum masuk ke kolom sehingga tidak pernah
     // tampil (tanpa kedip). Bagian teks yang masih sah, mis. hasil tempel,
-    // tetap dimasukkan.
+    // tetap dimasukkan dan peringatan tetap ditampilkan.
     field.addEventListener('beforeinput', (event) => {
         if (event.isComposing || typeof event.data !== 'string' || event.data === '') {
             return;
@@ -170,14 +212,13 @@ function attachFilter(field, rule) {
         }
 
         event.preventDefault();
+        showWarning(field, rule);
 
         const replaced = (field.selectionEnd ?? 0) - (field.selectionStart ?? 0);
         const allowed = filterValue(normalizedForField(field, event.data), rule)
             .slice(0, availableRoom(field, replaced));
 
         if (allowed === '') {
-            showWarning(field, rule);
-
             return;
         }
 
@@ -195,7 +236,47 @@ function attachFilter(field, rule) {
     });
 }
 
-/** Pasang filter pada semua kolom dengan atribut data-input-filter. */
+/** Format string digit menjadi format Rupiah tanpa spasi setelah Rp (mis. Rp450.000.000). */
+export function formatRupiahDigits(rawValue) {
+    const digits = String(rawValue ?? '').replace(/[^0-9]/g, '');
+
+    if (digits === '') {
+        return 'Rp0';
+    }
+
+    const normalized = digits.replace(/^0+(?=\d)/, '');
+
+    return `Rp${normalized.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+}
+
+/** Pasang pratinjau Rupiah real-time untuk input dengan atribut data-rupiah-preview="targetId". */
+export function initRupiahPreviews(root = document) {
+    root.querySelectorAll('[data-rupiah-preview]').forEach((field) => {
+        if (!(field instanceof HTMLInputElement) || field.dataset.rupiahPreviewBound === '1') {
+            return;
+        }
+
+        const targetId = field.dataset.rupiahPreview;
+        const target = targetId ? document.getElementById(targetId) : null;
+
+        if (!target) {
+            return;
+        }
+
+        field.dataset.rupiahPreviewBound = '1';
+
+        const sync = () => {
+            const digits = field.value.replace(/[^0-9]/g, '');
+            target.textContent = digits === '' ? '—' : formatRupiahDigits(digits);
+        };
+
+        field.addEventListener('input', sync);
+        field.addEventListener('change', sync);
+        sync();
+    });
+}
+
+/** Pasang filter pada semua kolom dengan atribut data-input-filter dan pratinjau Rupiah. */
 export function initInputFilters(root = document) {
     root.querySelectorAll('[data-input-filter]').forEach((field) => {
         const rule = INPUT_FILTERS[field.dataset.inputFilter];
@@ -204,4 +285,6 @@ export function initInputFilters(root = document) {
             attachFilter(field, rule);
         }
     });
+
+    initRupiahPreviews(root);
 }

@@ -65,20 +65,24 @@
                             </td>
 
                             <td class="px-5 py-3">
-                                <p class="font-bold text-stone-800 dark:text-white">{{ $machine->name }}</p>
+                                <p class="max-w-[220px] truncate font-bold text-stone-800 dark:text-white" title="{{ $machine->name }}">{{ $machine->name }}</p>
                                 @if ($machine->model_code)
-                                    <p class="text-xs text-stone-500 dark:text-gray-400">Kode: {{ $machine->model_code }}</p>
+                                    <p class="max-w-[220px] truncate text-xs text-stone-500 dark:text-gray-400" title="{{ $machine->model_code }}">Kode: {{ $machine->model_code }}</p>
                                 @endif
                             </td>
 
-                            <td class="px-5 py-3 text-stone-600 dark:text-gray-300">{{ $machine->category?->name ?? '—' }}</td>
-
-                            <td class="px-5 py-3 whitespace-nowrap">
-                                <p class="font-bold text-stone-900 dark:text-white">Rp {{ number_format($machine->price ?? 0, 0, ',', '.') }}</p>
-                                <p class="text-xs text-stone-500 dark:text-gray-400">DP 50%: Rp {{ number_format(($machine->price ?? 0) * 0.5, 0, ',', '.') }}</p>
+                            <td class="px-5 py-3 text-stone-600 dark:text-gray-300">
+                                <span class="block max-w-[180px] truncate" title="{{ $machine->category?->name ?? '—' }}">
+                                    {{ $machine->category?->name ?? '—' }}
+                                </span>
                             </td>
 
-                            <td class="max-w-xs px-5 py-3 text-xs leading-relaxed text-stone-500 dark:text-gray-400">
+                            <td class="px-5 py-3 whitespace-nowrap tabular-nums">
+                                <p class="font-bold text-stone-900 dark:text-white">{{ \App\Support\InputSanitizer::formatRupiah($machine->price) }}</p>
+                                <p class="text-xs text-stone-500 dark:text-gray-400">DP 50%: {{ \App\Support\InputSanitizer::formatRupiah(($machine->price ?? 0) * 0.5) }}</p>
+                            </td>
+
+                            <td class="max-w-xs px-5 py-3 text-xs leading-relaxed text-stone-500 break-words dark:text-gray-400" title="{{ $machine->function }}">
                                 {{ \Illuminate\Support\Str::limit($machine->function, 90) ?: '—' }}
                             </td>
 

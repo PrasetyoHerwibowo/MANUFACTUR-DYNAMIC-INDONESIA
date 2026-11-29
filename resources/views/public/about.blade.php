@@ -158,11 +158,11 @@
     <section class="py-16 sm:py-20 lg:py-24 bg-stone-50 dark:bg-zinc-950" id="profil-perusahaan">
         <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
             {{-- Wrapper Satu Card Utuh --}}
-            <div class="bg-white dark:bg-zinc-900 rounded-3xl p-8 sm:p-10 lg:p-14 shadow-xl shadow-stone-200/50 dark:shadow-none">
+            <div class="bg-white dark:bg-zinc-900 rounded-3xl p-8 sm:p-10 lg:p-14 shadow-xl shadow-stone-200/50 dark:shadow-none overflow-hidden">
                 {{-- Header Profil di Dalam Card --}}
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-8">
-                    <div>
-                        <h2 class="text-2xl sm:text-3xl lg:text-4xl xl:text-[40px] font-extrabold text-stone-900 dark:text-white tracking-tight">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-8 min-w-0">
+                    <div class="min-w-0">
+                        <h2 class="text-2xl sm:text-3xl lg:text-4xl xl:text-[40px] font-extrabold text-stone-900 dark:text-white tracking-tight break-words [overflow-wrap:anywhere]">
                             {{ $company->name }}
                         </h2>
                     </div>
@@ -172,13 +172,13 @@
                 {{-- Grid Konten: Kiri (Narasi) & Kanan (Gambar + 3 Info Metrik di Bawahnya) --}}
                 <div class="profile-card-grid">
                     {{-- Sisi Kiri: Narasi Profil & Keunggulan --}}
-                    <div class="flex flex-col justify-between h-full">
-                        <div>
-                            <h3 class="text-lg sm:text-xl font-bold text-stone-900 dark:text-white tracking-tight mb-3.5">
+                    <div class="flex flex-col justify-between h-full min-w-0">
+                        <div class="min-w-0">
+                            <h3 class="text-lg sm:text-xl font-bold text-stone-900 dark:text-white tracking-tight mb-3.5 break-words">
                                 Dedikasi Kualitas Dalam Setiap Detil Komponen Mesin
                             </h3>
 
-                            <div class="text-stone-600 dark:text-stone-300 text-sm sm:text-base leading-relaxed space-y-4 mb-8">
+                            <div class="text-stone-600 dark:text-stone-300 text-sm sm:text-base leading-relaxed space-y-4 mb-8 break-words [overflow-wrap:anywhere]">
                                 @if ($company->about)
                                     @foreach (preg_split('/\r\n|\r|\n/', $company->about) as $paragraph)
                                         @if (trim($paragraph) !== '')
@@ -263,10 +263,10 @@
                         {{-- 2. Tiga Info Metrik Tepat Di Bawah Gambar (Sesuai Field Admin) --}}
                         <div class="profile-stats-grid">
                             {{-- Info 1: Tahun Berdiri --}}
-                            <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 shadow-xs flex flex-col justify-between">
-                                <div>
+                            <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 shadow-xs flex flex-col justify-between min-w-0 overflow-hidden">
+                                <div class="min-w-0">
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-zinc-500 block mb-0.5">Tahun Berdiri</span>
-                                    <div class="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight leading-snug mb-1">
+                                    <div class="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight leading-snug mb-1 break-words [overflow-wrap:anywhere]">
                                         {{ $company->founded_year ?: '2010' }}
                                     </div>
                                 </div>
@@ -274,10 +274,10 @@
                             </div>
 
                             {{-- Info 2: Jumlah Karyawan --}}
-                            <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 shadow-xs flex flex-col justify-between">
-                                <div>
+                            <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 shadow-xs flex flex-col justify-between min-w-0 overflow-hidden">
+                                <div class="min-w-0">
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-zinc-500 block mb-0.5">Jumlah Karyawan</span>
-                                    <div class="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight leading-snug mb-1">
+                                    <div class="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight leading-snug mb-1 break-words [overflow-wrap:anywhere]">
                                         {{ $company->employees ?: '50+ karyawan' }}
                                     </div>
                                 </div>
@@ -285,10 +285,10 @@
                             </div>
 
                             {{-- Info 3: Wilayah Pemasaran --}}
-                            <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 shadow-xs flex flex-col justify-between">
-                                <div>
+                            <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 shadow-xs flex flex-col justify-between min-w-0 overflow-hidden">
+                                <div class="min-w-0">
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-zinc-500 block mb-0.5">Wilayah Pemasaran</span>
-                                    <div class="text-sm sm:text-base font-extrabold text-stone-900 dark:text-white tracking-tight leading-snug mb-1">
+                                    <div class="text-sm sm:text-base font-extrabold text-stone-900 dark:text-white tracking-tight leading-snug mb-1 break-words [overflow-wrap:anywhere]">
                                         {{ $company->export_countries ?: 'Nasional & Asia Tenggara' }}
                                     </div>
                                 </div>
@@ -314,7 +314,7 @@
                         </div>
                         <div class="relative mt-2">
                             <span class="text-6xl sm:text-8xl text-stone-200 dark:text-zinc-800 font-serif leading-none absolute -top-8 -left-4 select-none pointer-events-none">&ldquo;</span>
-                            <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 dark:text-white leading-snug tracking-tight px-6 sm:px-12">
+                            <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 dark:text-white leading-snug tracking-tight px-6 sm:px-12 break-words [overflow-wrap:anywhere]">
                                 {{ $company->vision }}
                             </h2>
                             <span class="text-6xl sm:text-8xl text-stone-200 dark:text-zinc-800 font-serif leading-none absolute -bottom-12 -right-4 select-none pointer-events-none">&rdquo;</span>
@@ -337,11 +337,11 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-5xl mx-auto">
                             @foreach ($company->missionList() as $index => $mission)
-                                <div class="p-6 sm:p-7 rounded-2xl bg-white dark:bg-zinc-900 shadow-sm hover:shadow-md transition flex items-start gap-4">
+                                <div class="p-6 sm:p-7 rounded-2xl bg-white dark:bg-zinc-900 shadow-sm hover:shadow-md transition flex items-start gap-4 min-w-0 overflow-hidden">
                                     <div class="w-10 h-10 rounded-xl bg-stone-100 dark:bg-zinc-800 text-stone-900 dark:text-white flex items-center justify-center font-extrabold text-sm shrink-0 shadow-xs">
                                         0{{ $index + 1 }}
                                     </div>
-                                    <p class="text-stone-700 dark:text-stone-300 text-sm sm:text-[15px] leading-relaxed">
+                                    <p class="text-stone-700 dark:text-stone-300 text-sm sm:text-[15px] leading-relaxed min-w-0 break-words [overflow-wrap:anywhere]">
                                         {{ $mission }}
                                     </p>
                                 </div>
@@ -449,18 +449,18 @@
 
             <div class="location-section-grid">
                 {{-- Sisi Kiri: Detail Kontak, Jam Kunjungan, & Navigasi --}}
-                <div class="flex flex-col gap-4 sm:gap-5 justify-between">
+                <div class="flex flex-col gap-4 sm:gap-5 justify-between min-w-0">
                     {{-- 1. Card Alamat & Workshop --}}
-                    <div class="p-5 sm:p-7 rounded-3xl bg-white dark:bg-zinc-900 shadow-sm hover:shadow-md transition">
-                        <div class="flex items-start gap-4">
-                            <div class="flex-1">
+                    <div class="p-5 sm:p-7 rounded-3xl bg-white dark:bg-zinc-900 shadow-sm hover:shadow-md transition overflow-hidden min-w-0">
+                        <div class="flex items-start gap-4 min-w-0">
+                            <div class="flex-1 min-w-0">
                                 <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-zinc-500 block mb-1">
                                     Alamat Kantor &amp; Workshop
                                 </span>
-                                <h3 class="text-base sm:text-lg font-bold text-stone-900 dark:text-white leading-snug">
+                                <h3 class="text-base sm:text-lg font-bold text-stone-900 dark:text-white leading-snug break-words [overflow-wrap:anywhere]">
                                     {{ $company->address ?: 'Kali Oktak, Karangrejo, Sumbersari / Perum Jember Permai 2' }}
                                 </h3>
-                                <p class="text-xs sm:text-sm text-stone-500 dark:text-zinc-400 mt-1">
+                                <p class="text-xs sm:text-sm text-stone-500 dark:text-zinc-400 mt-1 break-words [overflow-wrap:anywhere]">
                                     {{ $company->city ?: 'Kabupaten Jember, Jawa Timur' }}
                                 </p>
 
@@ -476,7 +476,7 @@
                     </div>
 
                     {{-- 2. Card Komunikasi (Telepon, WhatsApp, Email) --}}
-                    <div class="p-5 sm:p-7 rounded-3xl bg-white dark:bg-zinc-900 shadow-sm hover:shadow-md transition">
+                    <div class="p-5 sm:p-7 rounded-3xl bg-white dark:bg-zinc-900 shadow-sm hover:shadow-md transition overflow-hidden min-w-0">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-zinc-500 block mb-3">
                             Saluran Komunikasi Langsung
                         </span>
@@ -485,13 +485,13 @@
                             @if ($contactWa)
                                 <a href="https://wa.me/{{ $contactWa }}?text={{ urlencode('Halo Manufactur Dynamic Indonesia, saya ingin bertanya tentang mesin dan workshop.') }}"
                                    target="_blank" rel="noopener noreferrer"
-                                   class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition group flex items-center gap-3">
+                                   class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition group flex items-center gap-3 min-w-0 overflow-hidden">
                                     <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-sm shrink-0 shadow-xs">
                                         <i class="fab fa-whatsapp"></i>
                                     </div>
                                     <div class="min-w-0">
                                         <span class="text-[10px] font-bold text-stone-400 dark:text-zinc-500 uppercase tracking-wider block">WhatsApp</span>
-                                        <span class="text-xs sm:text-sm font-bold text-stone-900 dark:text-white truncate block group-hover:text-emerald-600 transition">
+                                        <span class="text-xs sm:text-sm font-bold text-stone-900 dark:text-white break-words [overflow-wrap:anywhere] block group-hover:text-emerald-600 transition">
                                             +{{ $contactWa }}
                                         </span>
                                     </div>
@@ -501,13 +501,13 @@
                             {{-- Telepon --}}
                             @if ($company->phone)
                                 <a href="tel:{{ $contactPhone }}"
-                                   class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 hover:bg-stone-100 dark:hover:bg-zinc-800 transition group flex items-center gap-3">
+                                   class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 hover:bg-stone-100 dark:hover:bg-zinc-800 transition group flex items-center gap-3 min-w-0 overflow-hidden">
                                     <div class="w-9 h-9 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-900 flex items-center justify-center text-sm shrink-0 shadow-xs">
                                         <i class="fas fa-phone"></i>
                                     </div>
                                     <div class="min-w-0">
                                         <span class="text-[10px] font-bold text-stone-400 dark:text-zinc-500 uppercase tracking-wider block">Telepon Kantor</span>
-                                        <span class="text-xs sm:text-sm font-bold text-stone-900 dark:text-white truncate block">
+                                        <span class="text-xs sm:text-sm font-bold text-stone-900 dark:text-white break-words [overflow-wrap:anywhere] block">
                                             {{ $company->phone }}
                                         </span>
                                     </div>
@@ -517,13 +517,13 @@
                             {{-- Email --}}
                             @if ($company->email)
                                 <a href="mailto:{{ $company->email }}"
-                                   class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 hover:bg-stone-100 dark:hover:bg-zinc-800 transition group flex items-center gap-3 sm:col-span-2">
+                                   class="p-3.5 rounded-2xl bg-stone-50 dark:bg-zinc-800/60 hover:bg-stone-100 dark:hover:bg-zinc-800 transition group flex items-center gap-3 sm:col-span-2 min-w-0 overflow-hidden">
                                     <div class="w-9 h-9 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-900 flex items-center justify-center text-sm shrink-0 shadow-xs">
                                         <i class="fas fa-envelope"></i>
                                     </div>
                                     <div class="min-w-0">
                                         <span class="text-[10px] font-bold text-stone-400 dark:text-zinc-500 uppercase tracking-wider block">Email Resmi</span>
-                                        <span class="text-xs sm:text-sm font-bold text-stone-900 dark:text-white truncate block">
+                                        <span class="text-xs sm:text-sm font-bold text-stone-900 dark:text-white break-words [overflow-wrap:anywhere] block">
                                             {{ $company->email }}
                                         </span>
                                     </div>

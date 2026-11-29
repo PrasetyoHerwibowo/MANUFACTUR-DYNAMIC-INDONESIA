@@ -17,34 +17,26 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         try {
-            $categories = Cache::remember('products_categories', 1800, function () {
-                return Category::query()
-                    ->active()
-                    ->ordered()
-                    ->withCount(['machines' => fn ($query) => $query->where('is_active', true)])
-                    ->get();
-            });
+            $keyword = $request->string('q')->trim()->toString();
+            $selectedSeries = $request->string('seri')->trim()->toString();
 
-            $activeCategory = null;
-
-            $machines = Machine::query()
+            $baseQuery = fn () => Machine::query()
                 ->active()
                 ->with(['category', 'images'])
-                ->when($request->filled('kategori'), function ($query) use ($request, &$activeCategory) {
-                    $activeCategory = Category::query()->where('slug', $request->string('kategori'))->first();
-                    $query->whereHas('category', fn ($sub) => $sub->where('slug', $request->string('kategori')));
-                })
-                ->when($request->filled('q'), function ($query) use ($request) {
-                    $keyword = '%'.$request->string('q').'%';
+                ->when($keyword !== '', function ($query) use ($keyword) {
                     $query->where(function ($sub) use ($keyword) {
-                        $sub->where('name', 'like', $keyword)
-                            ->orWhere('model_code', 'like', $keyword)
-                            ->orWhere('function', 'like', $keyword);
+                        $sub->where('name', 'like', "%{$keyword}%")
+                            ->orWhere('model_code', 'like', "%{$keyword}%")
+                            ->orWhere('function', 'like', "%{$keyword}%");
                     });
                 })
-                ->ordered()
-                ->paginate(9)
-                ->withQueryString();
+                ->ordered();
+
+            $cocoaMachines = $baseQuery()->forCocoa()->get();
+            $coffeeMachines = $baseQuery()->forCoffee()->get();
+
+            $cocoaCategories = Category::query()->active()->forCocoa()->ordered()->get();
+            $coffeeCategories = Category::query()->active()->forCoffee()->ordered()->get();
 
             return view('public.products.index', compact(
                 'cocoaMachines',

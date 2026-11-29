@@ -101,28 +101,24 @@
             {{-- Filter & Search Bar --}}
             <div class="coffee-filter-bar">
                 <div class="coffee-cat-pills">
-                    <a href="{{ route('products.coffee') }}#katalog-kopi"
-                       class="coffee-pill {{ empty($categorySlug) ? 'active' : '' }}">
-                        <i class="fas fa-layer-group"></i> Semua Kategori ({{ $categories->sum('machines_count') }})
+                    <a href="{{ route('products.index') }}" class="coffee-pill">
+                        <i class="fas fa-layer-group"></i> Semua Lini
                     </a>
-                    @foreach ($categories as $cat)
-                        <a href="{{ route('products.coffee', array_filter(['kategori' => $cat->slug, 'q' => $keyword])) }}#katalog-kopi"
-                           class="coffee-pill {{ $categorySlug === $cat->slug ? 'active' : '' }}">
-                            {{ $cat->name }} ({{ $cat->machines_count }})
-                        </a>
-                    @endforeach
+                    <a href="{{ route('products.coffee') }}#katalog-kopi" class="coffee-pill active">
+                        <i class="fas fa-mug-hot"></i> MD-Coffee Series ({{ $machines->total() }})
+                    </a>
+                    <a href="{{ route('products.cocoa') }}#katalog-kakao" class="coffee-pill">
+                        <i class="fas fa-seedling"></i> MD-Cocoa Series
+                    </a>
                 </div>
 
                 <form method="GET" action="{{ route('products.coffee') }}" class="coffee-search-form">
-                    @if ($categorySlug)
-                        <input type="hidden" name="kategori" value="{{ $categorySlug }}">
-                    @endif
                     <div class="search-wrap">
                         <i class="fas fa-search search-icon"></i>
                         <input type="text" name="q" value="{{ $keyword }}"
                                placeholder="Cari model mesin kopi..." class="search-input-field">
                         @if ($keyword)
-                            <a href="{{ route('products.coffee', $categorySlug ? ['kategori' => $categorySlug] : []) }}#katalog-kopi"
+                            <a href="{{ route('products.coffee') }}#katalog-kopi"
                                class="search-clear-link" title="Reset pencarian">
                                 <i class="fas fa-times"></i>
                             </a>
@@ -134,15 +130,13 @@
                 </form>
             </div>
 
-            @if ($keyword || $activeCategory)
+            @if ($keyword)
                 <div class="coffee-filter-banner">
                     <div class="banner-text">
                         <i class="fas fa-filter text-zinc-500"></i>
                         <span>
-                            Filter aktif:
-                            @if ($keyword) kata kunci <strong>"{{ $keyword }}"</strong> @endif
-                            @if ($activeCategory) kategori <strong>{{ $activeCategory->name }}</strong> @endif
-                            — {{ $machines->total() }} model mesin kopi siap dipesan.
+                            Hasil pencarian untuk kata kunci <strong>"{{ $keyword }}"</strong>
+                            — {{ $machines->total() }} model mesin kopi ditemukan.
                         </span>
                     </div>
                     <a href="{{ route('products.coffee') }}#katalog-kopi" class="banner-reset">
@@ -162,30 +156,28 @@
                                      onerror="this.src='https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=800&auto=format&fit=crop'">
                             </div>
 
-                            <div class="card-details">
-                                {{-- Badge Model & Kategori di Bawah Gambar --}}
+                            <div class="card-details min-w-0">
+                                {{-- Badge Model & Seri di Bawah Gambar --}}
                                 <div class="card-meta-badges">
                                     @if ($machine->model_code)
                                         <span class="badge-code">{{ $machine->model_code }}</span>
                                     @endif
-                                    @if ($machine->category)
-                                        <span class="badge-category">{{ $machine->category->name }}</span>
-                                    @endif
+                                    <span class="badge-category">MD-Coffee Series</span>
                                 </div>
 
-                                <div class="card-header-row">
-                                    <h3 class="card-title">
-                                        <button type="button" class="card-title-btn" onclick="openSpecModal('{{ $machine->slug }}')">
+                                <div class="card-header-row min-w-0">
+                                    <h3 class="card-title min-w-0">
+                                        <button type="button" class="card-title-btn break-words [overflow-wrap:anywhere]" onclick="openSpecModal('{{ $machine->slug }}')">
                                             {{ $machine->name }}
                                         </button>
                                     </h3>
                                 </div>
 
-                                <p class="card-desc">
+                                <p class="card-desc break-words">
                                     {{ $machine->function ?: ($machine->short_description ?: \Illuminate\Support\Str::limit(strip_tags((string) $machine->description), 120)) }}
                                 </p>
 
-                                {{-- Ringkasan Spesifikasi & Estimasi Harga --}}
+                                {{-- Ringkasan Spesifikasi & Harga --}}
                                 <div class="card-specs-summary">
                                     <div class="summary-specs-list">
                                         <div class="spec-row-item">
@@ -194,14 +186,16 @@
                                         </div>
                                         <div class="spec-row-item">
                                             <span class="s-label"><i class="fas fa-bolt"></i> Daya Penggerak</span>
-                                            <span class="s-val">{{ $machine->power ?: 'Sesuai Kapasitas' }}</span>
+                                            <span class="s-val">{{ $machine->displayPower() ?: 'Sesuai Kapasitas' }}</span>
                                         </div>
                                     </div>
 
                                     <div class="summary-price-box">
-                                        <div class="price-info-col">
-                                            <span class="p-title">Estimasi Harga</span>
-                                            <span class="p-sub">Made-to-Order</span>
+                                        <div class="price-info-col min-w-0">
+                                            <span class="p-title">Harga Mesin</span>
+                                            <span class="p-sub break-words">
+                                                {{ ($machine->price && (float) $machine->price > 0) ? \App\Support\InputSanitizer::formatRupiah($machine->price) : 'Made-to-Order' }}
+                                            </span>
                                         </div>
                                         <button type="button" class="price-tag-badge" onclick="openSpecModal('{{ $machine->slug }}')">
                                             Lihat Detail
@@ -261,16 +255,14 @@
         <div class="spec-modal-backdrop" id="modal-{{ $machine->slug }}" style="display: none;" onclick="handleBackdropClick(event, '{{ $machine->slug }}')">
             <div class="spec-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title-{{ $machine->slug }}">
                 <div class="modal-header">
-                    <div class="modal-header-meta">
+                    <div class="modal-header-meta min-w-0">
                         <div class="modal-badges">
                             @if ($machine->model_code)
                                 <span class="badge-code">{{ $machine->model_code }}</span>
                             @endif
-                            @if ($machine->category)
-                                <span class="badge-category">{{ $machine->category->name }}</span>
-                            @endif
+                            <span class="badge-category">MD-Coffee Series</span>
                         </div>
-                        <h2 class="modal-title" id="modal-title-{{ $machine->slug }}">{{ $machine->name }}</h2>
+                        <h2 class="modal-title break-words [overflow-wrap:anywhere]" id="modal-title-{{ $machine->slug }}">{{ $machine->name }}</h2>
                     </div>
                     <button type="button" class="modal-close-btn" onclick="closeSpecModal('{{ $machine->slug }}')" aria-label="Tutup popup">
                         <i class="fas fa-times"></i>
@@ -305,28 +297,37 @@
                         <div class="modal-specs-grid">
                             <div class="modal-spec-item">
                                 <span class="ms-label"><i class="fas fa-gauge-high"></i> Kapasitas Produksi</span>
-                                <span class="ms-val">{{ $machine->capacity ?: 'Kustomisasi Pabrik' }}</span>
+                                <span class="ms-val break-words">{{ $machine->capacity ?: 'Kustomisasi Pabrik' }}</span>
                             </div>
                             <div class="modal-spec-item">
                                 <span class="ms-label"><i class="fas fa-bolt"></i> Daya Penggerak / Listrik</span>
-                                <span class="ms-val">{{ $machine->power ?: 'Sesuai Spesifikasi' }}</span>
+                                <span class="ms-val break-words">{{ $machine->displayPower() ?: 'Sesuai Spesifikasi' }}</span>
                             </div>
                             <div class="modal-spec-item">
                                 <span class="ms-label"><i class="fas fa-ruler-combined"></i> Dimensi Mesin</span>
-                                <span class="ms-val">{{ $machine->dimension ?: 'Disesuaikan dengan Lokasi Pabrik' }}</span>
+                                <span class="ms-val break-words">{{ $machine->displayDimension() ?: 'Disesuaikan dengan Lokasi Pabrik' }}</span>
                             </div>
                             <div class="modal-spec-item">
                                 <span class="ms-label"><i class="fas fa-weight-hanging"></i> Bobot Mesin</span>
-                                <span class="ms-val">{{ $machine->weight ?: 'Disesuaikan Material' }}</span>
+                                <span class="ms-val break-words">{{ $machine->displayWeight() ?: 'Disesuaikan Material' }}</span>
                             </div>
                             <div class="modal-spec-item full-width">
                                 <span class="ms-label"><i class="fas fa-shield-halved"></i> Material Kontak Produk</span>
-                                <span class="ms-val">Stainless Steel SUS 304 Food Grade / Drum Cast Iron Double-Wall</span>
+                                <span class="ms-val break-words">{{ $machine->material ?: 'Stainless Steel SUS 304 Food Grade' }}</span>
                             </div>
-                            @if ($machine->specifications)
+                            @php $extraSpecs = $machine->specificationLines(); @endphp
+                            @if (! empty($extraSpecs))
                                 <div class="modal-spec-item full-width">
                                     <span class="ms-label"><i class="fas fa-list-check"></i> Catatan Spesifikasi Tambahan</span>
-                                    <span class="ms-val">{!! nl2br(e($machine->specifications)) !!}</span>
+                                    <div class="ms-val space-y-1 break-words">
+                                        @foreach ($extraSpecs as $specLabel => $specValue)
+                                            @if ($specValue !== '' && $specValue !== '-')
+                                                <div><strong>{{ $specLabel }}:</strong> {{ $specValue }}</div>
+                                            @else
+                                                <div>{{ $specLabel }}</div>
+                                            @endif
+                                        @endforeach
+                                    </div>
                                 </div>
                             @endif
                         </div>
@@ -344,7 +345,7 @@
                         <div class="w-item">
                             <i class="fas fa-handshake"></i>
                             <div>
-                                <strong>Estimasi Harga: Made-to-Order</strong>
+                                <strong>Harga Mesin: {{ ($machine->price && (float) $machine->price > 0) ? \App\Support\InputSanitizer::formatRupiah($machine->price) : 'Made-to-Order' }}</strong>
                                 <span>Penyesuaian kapasitas produksi &amp; kebutuhan roastery</span>
                             </div>
                         </div>

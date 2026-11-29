@@ -216,7 +216,7 @@
                         </label>
                         <input type="text" name="technician_phone" id="technician_phone" required
                                value="{{ $booking->technician_phone ?? '' }}"
-                               placeholder="Contoh: 0812-3456-7890"
+                               placeholder="081234567890"
                                class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-coffee-500 focus:ring-2 focus:ring-coffee-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
                         <p class="mt-1 text-[11px] text-gray-400">Nomor ini tampil di aplikasi customer dan langsung terhubung dengan tombol "Hubungi" (WhatsApp & Telepon).</p>
                     </div>

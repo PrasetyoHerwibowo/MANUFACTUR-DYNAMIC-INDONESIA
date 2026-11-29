@@ -61,12 +61,14 @@ class CustomOrderController extends Controller
         }
 
         $validated = $request->validate([
-            'quoted_price' => ['required', 'numeric', 'min:100000'],
-            'admin_notes' => ['nullable', 'string', 'max:2000'],
+            'quoted_price' => ['required', 'regex:' . \App\Support\InputSanitizer::DIGITS_REGEX, 'numeric', 'min:100000'],
+            'admin_notes' => ['nullable', 'string', 'max:2000', 'regex:' . \App\Support\InputSanitizer::STRICT_TEXT_REGEX],
         ], [
             'quoted_price.required' => 'Harga penawaran wajib diisi.',
+            'quoted_price.regex' => 'Harga penawaran hanya boleh berisi angka (tanpa titik atau koma).',
             'quoted_price.numeric' => 'Harga penawaran harus berupa angka.',
-            'quoted_price.min' => 'Harga penawaran minimal Rp 100.000.',
+            'quoted_price.min' => 'Harga penawaran minimal Rp100.000.',
+            'admin_notes.regex' => 'Catatan teknis hanya boleh berisi huruf, angka, dan tanda baca standar.',
         ]);
 
         $customOrder->update([

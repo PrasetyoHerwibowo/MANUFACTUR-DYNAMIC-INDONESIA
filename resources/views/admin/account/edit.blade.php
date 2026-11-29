@@ -17,9 +17,13 @@
             <x-admin.file name="avatar" label="Foto profil" :current="$user->avatar ? $user->avatarUrl() : null"
                           hint="Opsional. Maksimal 4 MB." />
 
-            <x-admin.input name="name" label="Nama lengkap" :value="$user->name" required />
-            <x-admin.input name="email" label="Email login" type="email" :value="$user->email" required />
-            <x-admin.input name="phone" label="Nomor telepon" :value="$user->phone" />
+            <x-admin.input name="name" label="Nama lengkap" :value="$user->name" required
+                           maxlength="150" data-input-filter="name" />
+            <x-admin.input name="email" label="Email login" type="email" :value="$user->email" required
+                           maxlength="150" data-input-filter="email" />
+            <x-admin.input name="phone" label="Nomor telepon" :value="$user->phone"
+                           maxlength="20" inputmode="numeric" data-input-filter="phone"
+                           hint="Masukkan nomor telepon aktif (contoh: 081234567890)." />
 
             <p class="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs text-stone-600 transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 Role akun ini: <span class="font-bold text-coffee-600 dark:text-coffee-400">Admin</span> (satu-satunya role pada sistem).

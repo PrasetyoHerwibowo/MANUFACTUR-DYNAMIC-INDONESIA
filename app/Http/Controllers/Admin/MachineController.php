@@ -25,13 +25,25 @@ class MachineController extends Controller
         // power:     "9999.99 kW / 99 phase" = 22 char → 30 aman
         // dimension: "9999.9 x 9999.9 x 9999.9 cm" = 28 char → 40 aman
         // weight:    "999999.9 kg" = 11 char → 15 aman
-        'capacity'         => 30,
-        'power'            => 30,
-        'dimension'        => 40,
-        'weight'           => 15,
-        'specifications'   => 375,
-        'description'      => 500,
+        'capacity'         => 40,
+        'power'            => 40,
+        'dimension'        => 50,
+        'weight'           => 25,
+        'material'         => 200,
+        'specifications'   => 500,
+        'description'      => 1000,
     ];
+
+    /**
+     * Hanya 2 jenis mesin resmi: MD-Coffee Series & MD-Cocoa Series.
+     */
+    private function officialCategories()
+    {
+        return Category::query()
+            ->whereIn('slug', ['md-coffee-series', 'md-cocoa-series'])
+            ->ordered()
+            ->get();
+    }
 
     /**
      * Daftar model mesin.
@@ -55,7 +67,7 @@ class MachineController extends Controller
                 ->paginate(10)
                 ->withQueryString();
 
-            $categories = Category::query()->ordered()->get();
+            $categories = $this->officialCategories();
 
             return view('admin.machines.index', compact('machines', 'categories'));
         } catch (\Throwable $e) {
@@ -72,7 +84,7 @@ class MachineController extends Controller
     {
         return view('admin.machines.form', [
             'machine' => new Machine(),
-            'categories' => Category::query()->ordered()->get(),
+            'categories' => $this->officialCategories(),
         ]);
     }
 
@@ -116,7 +128,7 @@ class MachineController extends Controller
     {
         return view('admin.machines.form', [
             'machine' => $machine,
-            'categories' => Category::query()->ordered()->get(),
+            'categories' => $this->officialCategories(),
         ]);
     }
 
@@ -192,7 +204,7 @@ class MachineController extends Controller
     private function validated(Request $request, ?Machine $machine = null): array
     {
         $capacityAmount = $this->trimmed($request->input('capacity_amount'));
-        $capacityTime = $this->trimmed($request->input('capacity_time'));
+        $capacityUnit = $this->trimmed($request->input('capacity_unit')) ?? 'jam';
 
         $powerKw = $this->trimmed($request->input('power_kw'));
         $powerPhase = $this->trimmed($request->input('power_phase'));
@@ -202,51 +214,49 @@ class MachineController extends Controller
         $dimensionHeight = $this->trimmed($request->input('dimension_height'));
 
         $weightAmount = $this->trimmed($request->input('weight_amount'));
+        $material = \App\Support\InputSanitizer::cleanText($request->input('material'));
+        $rawPrice = $this->trimmed($request->input('price'));
 
-        // Format Kapasitas: "500 kg/jam" atau "500 kg/2 jam"
+        // Format Kapasitas: "20 kemasan/menit" atau "20 kemasan/jam"
         $capacity = null;
         if ($capacityAmount !== null && $capacityAmount !== '') {
-            $timeInt = (int) ($capacityTime ?? 1);
-            $capacity = $timeInt <= 1
-                ? $capacityAmount.' kg/jam'
-                : $capacityAmount.' kg/'.$timeInt.' jam';
+            $unit = in_array($capacityUnit, ['menit', 'jam'], true) ? $capacityUnit : 'jam';
+            $capacity = $capacityAmount . ' kemasan/' . $unit;
         }
 
-        // Format Daya: "5.5 kW / 3 phase" atau "5.5 kW" (desimal pakai titik)
+        // Format Daya: konversi titik (.) -> koma (,) untuk tampilan Indonesia: "1,5 kW, 1 phase"
         $power = null;
         if ($powerKw !== null && $powerKw !== '') {
+            $kwDisplay = \App\Support\InputSanitizer::decimalToComma($powerKw);
             if ($powerPhase !== null && $powerPhase !== '') {
-                $power = $powerKw.' kW / '.$powerPhase.' phase';
+                $power = $kwDisplay . ' kW, ' . $powerPhase . ' phase';
             } else {
-                $power = $powerKw.' kW';
+                $power = $kwDisplay . ' kW';
             }
         }
 
-        // Format Dimensi: "180 x 90 x 140 cm" (desimal pakai titik)
+        // Format Dimensi: "80 x 60 x 90 cm" (titik dikonversi ke koma saat tampil)
         $dimension = null;
         if ($dimensionLength !== null && $dimensionWidth !== null && $dimensionHeight !== null) {
-            $dimension = $dimensionLength.' x '.$dimensionWidth.' x '.$dimensionHeight.' cm';
+            $p = \App\Support\InputSanitizer::decimalToComma($dimensionLength);
+            $l = \App\Support\InputSanitizer::decimalToComma($dimensionWidth);
+            $t = \App\Support\InputSanitizer::decimalToComma($dimensionHeight);
+            $dimension = $p . ' x ' . $l . ' x ' . $t . ' cm';
         }
 
-        // Format Berat: "320 kg" (desimal pakai titik)
+        // Format Bobot: "110 kg" (titik dikonversi ke koma saat tampil)
         $weight = null;
         if ($weightAmount !== null && $weightAmount !== '') {
-            $weight = $weightAmount.' kg';
-        }
-
-        $rawPrice = $request->input('price');
-        $cleanPrice = null;
-        if ($rawPrice !== null && $rawPrice !== '') {
-            $cleanPrice = (float) preg_replace('/[^\d.]/', '', str_replace(',', '.', (string) $rawPrice));
+            $weight = \App\Support\InputSanitizer::decimalToComma($weightAmount) . ' kg';
         }
 
         $request->merge([
-            'name' => $this->trimmed($request->input('name')),
-            'model_code' => $this->trimmed($request->input('model_code')),
-            'price' => $cleanPrice,
-            'function' => $this->trimmed($request->input('function')),
+            'name' => \App\Support\InputSanitizer::cleanText($request->input('name')),
+            'model_code' => \App\Support\InputSanitizer::cleanText($request->input('model_code')),
+            'price' => $rawPrice,
+            'function' => \App\Support\InputSanitizer::cleanText($request->input('function')),
             'capacity_amount' => $capacityAmount,
-            'capacity_time' => $capacityTime,
+            'capacity_unit' => $capacityUnit,
             'capacity' => $capacity,
             'power_kw' => $powerKw,
             'power_phase' => $powerPhase,
@@ -257,57 +267,46 @@ class MachineController extends Controller
             'dimension' => $dimension,
             'weight_amount' => $weightAmount,
             'weight' => $weight,
-            'specifications' => $this->trimmed($request->input('specifications')),
-            'description' => $this->trimmed($request->input('description')),
+            'material' => $material,
+            'specifications' => \App\Support\InputSanitizer::cleanText($request->input('specifications'), true),
+            'description' => \App\Support\InputSanitizer::cleanText($request->input('description'), true),
         ]);
 
         $categoryId = $request->integer('category_id');
 
-        return $request->validate([
+        $validated = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'name' => array_merge(
-                ['required', 'string', 'max:'.self::LENGTHS['name']],
+                ['required', 'string', 'max:'.self::LENGTHS['name'], 'regex:'.\App\Support\InputSanitizer::STRICT_TEXT_REGEX],
                 $this->uniqueRules('name', $categoryId, $machine, $request->input('name')),
             ),
             'model_code' => array_merge(
-                ['nullable', 'string', 'max:'.self::LENGTHS['model_code']],
+                ['nullable', 'string', 'max:'.self::LENGTHS['model_code'], 'regex:/^[A-Za-z0-9\-\/\s]+$/'],
                 $this->uniqueRules('model_code', $categoryId, $machine, $request->input('model_code')),
             ),
-            'price' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
-            'function' => ['nullable', 'string', 'max:'.self::LENGTHS['function']],
-            'capacity_amount' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'capacity_time' => ['nullable', 'integer', 'min:1', 'max:999'],
+            'price' => ['nullable', 'regex:'.\App\Support\InputSanitizer::DIGITS_REGEX, 'numeric', 'min:0', 'max:999999999999'],
+            'function' => ['nullable', 'string', 'max:'.self::LENGTHS['function'], 'regex:'.\App\Support\InputSanitizer::STRICT_TEXT_REGEX],
+            'capacity_amount' => ['nullable', 'regex:'.\App\Support\InputSanitizer::DIGITS_REGEX, 'integer', 'min:1', 'max:99999999'],
+            'capacity_unit' => ['nullable', 'in:menit,jam'],
             'capacity' => ['nullable', 'string', 'max:'.self::LENGTHS['capacity']],
-            'power_kw' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
-            'power_phase' => ['nullable', 'integer', 'min:1', 'max:99'],
+            'power_kw' => ['nullable', 'regex:'.\App\Support\InputSanitizer::DECIMAL_REGEX, 'numeric', 'min:0', 'max:9999.99'],
+            'power_phase' => ['nullable', 'regex:'.\App\Support\InputSanitizer::DIGITS_REGEX, 'integer', 'min:1', 'max:99'],
             'power' => ['nullable', 'string', 'max:'.self::LENGTHS['power']],
-            'dimension_length' => ['nullable', 'numeric', 'min:0', 'max:99999'],
-            'dimension_width' => ['nullable', 'numeric', 'min:0', 'max:99999'],
-            'dimension_height' => ['nullable', 'numeric', 'min:0', 'max:99999'],
+            'dimension_length' => ['nullable', 'regex:'.\App\Support\InputSanitizer::DECIMAL_REGEX, 'numeric', 'min:0', 'max:99999'],
+            'dimension_width' => ['nullable', 'regex:'.\App\Support\InputSanitizer::DECIMAL_REGEX, 'numeric', 'min:0', 'max:99999'],
+            'dimension_height' => ['nullable', 'regex:'.\App\Support\InputSanitizer::DECIMAL_REGEX, 'numeric', 'min:0', 'max:99999'],
             'dimension' => ['nullable', 'string', 'max:'.self::LENGTHS['dimension']],
-            'weight_amount' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'weight_amount' => ['nullable', 'regex:'.\App\Support\InputSanitizer::DECIMAL_REGEX, 'numeric', 'min:0', 'max:999999'],
             'weight' => ['nullable', 'string', 'max:'.self::LENGTHS['weight']],
-            'specifications' => ['nullable', 'string', 'max:'.self::LENGTHS['specifications']],
-            'description' => ['nullable', 'string', 'max:'.self::LENGTHS['description']],
-            'series' => ['nullable', 'string', 'in:coffee,cocoa,both'],
+            'material' => ['nullable', 'string', 'max:'.self::LENGTHS['material'], 'regex:'.\App\Support\InputSanitizer::STRICT_TEXT_REGEX],
+            'specifications' => ['nullable', 'string', 'max:'.self::LENGTHS['specifications'], 'regex:'.\App\Support\InputSanitizer::STRICT_TEXT_REGEX],
+            'description' => ['nullable', 'string', 'max:'.self::LENGTHS['description'], 'regex:'.\App\Support\InputSanitizer::STRICT_TEXT_REGEX],
             'main_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
         ], $this->messages());
 
-        $series = $request->input('series');
-        if (empty($series)) {
-            $cat = Category::find($categoryId);
-            $lower = strtolower($request->input('name').' '.$request->input('function'));
-            if (str_contains($lower, 'kakao') && str_contains($lower, 'kopi')) {
-                $series = 'both';
-            } elseif (str_contains($lower, 'kakao') || str_contains($lower, 'cocoa')) {
-                $series = 'cocoa';
-            } elseif (str_contains($lower, 'kopi') || str_contains($lower, 'coffee') || str_contains($lower, 'roaster')) {
-                $series = 'coffee';
-            } else {
-                $series = $cat?->series ?? 'both';
-            }
-        }
-        $validated['series'] = $series;
+        // Seri produk otomatis mengikuti Jenis Mesin (MD-Coffee Series / MD-Cocoa Series)
+        $cat = Category::find($categoryId);
+        $validated['series'] = $cat?->series ?: 'coffee';
 
         return $validated;
     }

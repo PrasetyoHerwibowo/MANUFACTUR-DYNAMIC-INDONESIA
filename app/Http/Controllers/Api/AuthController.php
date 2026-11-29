@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -28,8 +29,8 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
+            'name' => ['required', 'string', 'max:150', 'regex:' . \App\Support\InputSanitizer::NAME_REGEX],
+            'email' => ['required', 'string', 'email:rfc', 'max:255', 'regex:' . \App\Support\InputSanitizer::EMAIL_REGEX, 'unique:users,email'],
             'password' => [
                 'required',
                 'string',
@@ -37,10 +38,15 @@ class AuthController extends Controller
                 'regex:/[0-9]/',
                 'regex:/[a-zA-Z]/',
             ],
-            'company' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
-            'address' => ['nullable', 'string', 'max:500'],
+            'company' => ['nullable', 'string', 'max:255', 'regex:' . \App\Support\InputSanitizer::STRICT_TEXT_REGEX],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:' . \App\Support\InputSanitizer::PHONE_REGEX],
+            'address' => ['nullable', 'string', 'max:255', 'regex:' . \App\Support\InputSanitizer::ADDRESS_REGEX],
         ], [
+            'name.regex' => 'Nama lengkap hanya boleh berisi huruf dan spasi.',
+            'name.max' => 'Nama lengkap maksimal 150 karakter.',
+            'phone.regex' => 'Nomor telepon hanya boleh berisi angka (tanpa +, -, atau spasi).',
+            'address.max' => 'Alamat lengkap maksimal 255 karakter.',
+            'address.regex' => 'Alamat hanya boleh berisi huruf, angka, dan tanda baca standar.',
             'email.unique' => 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.',
             'email.email' => 'Format email tidak valid atau domain email tidak aktif.',
             'password.min' => 'Kata sandi minimal harus 8 karakter untuk keamanan.',
@@ -151,18 +157,24 @@ class AuthController extends Controller
                 // Akun sudah aktif sebelumnya, buat token langsung
                 $token = $user->createToken('manufaktur-mobile')->plainTextToken;
                 $customer = Customer::where('email', $user->email)->first();
+                $needsProfile = $this->needsProfileCompletion($user, $customer);
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Akun Anda sudah aktif. Anda dapat langsung menggunakan aplikasi.',
+                    'message' => $needsProfile
+                        ? 'Akun Anda sudah aktif. Silakan lengkapi profil Anda terlebih dahulu.'
+                        : 'Akun Anda sudah aktif. Anda dapat langsung menggunakan aplikasi.',
                     'token' => $token,
+                    'needs_profile_completion' => $needsProfile,
                     'user' => [
                         'id' => $user->id,
                         'name' => $user->name,
                         'email' => $user->email,
                         'phone' => $user->phone,
+                        'address' => ($customer && $customer->address && trim($customer->address) !== '-') ? $customer->address : null,
                         'company' => $customer?->company ?? 'Mitra Perusahaan',
                         'customer_id' => $customer?->id,
+                        'auth_provider' => $user->auth_provider ?? 'email',
                         'is_active' => true,
                     ],
                 ]);
@@ -244,20 +256,26 @@ class AuthController extends Controller
 
             // Generate token Sanctum
             $token = $user->createToken('manufaktur-mobile')->plainTextToken;
+            $needsProfile = $this->needsProfileCompletion($user, $customer);
 
             Log::info("Akun {$user->email} berhasil diaktivasi dengan kode verifikasi 10 digit.");
 
             return response()->json([
                 'success' => true,
-                'message' => 'Akun berhasil diaktivasi! Selamat datang di aplikasi Manufaktur.',
+                'message' => $needsProfile
+                    ? 'Email berhasil diverifikasi! Silakan lengkapi Nama Lengkap, No. Telepon, dan Alamat Lengkap Anda.'
+                    : 'Akun berhasil diaktivasi! Selamat datang di aplikasi Manufaktur.',
                 'token' => $token,
+                'needs_profile_completion' => $needsProfile,
                 'user' => [
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
                     'phone' => $user->phone,
+                    'address' => ($customer->address && trim($customer->address) !== '-') ? $customer->address : null,
                     'company' => $customer->company,
                     'customer_id' => $customer->id,
+                    'auth_provider' => $user->auth_provider ?? 'email',
                     'is_active' => true,
                 ],
             ]);
@@ -666,8 +684,456 @@ class AuthController extends Controller
     }
 
     /**
+     * POST /api/auth/google/init
+     * Memulai alur Google OAuth 2.0 Authorization Code resmi untuk aplikasi mobile.
+     */
+    public function googleOAuthInit(Request $request): JsonResponse
+    {
+        $clientId = trim((string) config('services.google.client_id'));
+        $clientSecret = trim((string) config('services.google.client_secret'));
+        $redirectUri = trim((string) config('services.google.redirect'));
+
+        if ($clientId === '' || $clientSecret === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Layanan masuk dengan Google sedang tidak tersedia sementara. Silakan coba beberapa saat lagi atau masuk menggunakan email.',
+            ], 503);
+        }
+
+        $state = Str::random(48);
+        Cache::put("google_oauth_state_{$state}", [
+            'status' => 'pending',
+            'created_at' => now()->timestamp,
+        ], now()->addMinutes(10));
+
+        $params = http_build_query([
+            'client_id' => $clientId,
+            'redirect_uri' => $redirectUri,
+            'response_type' => 'code',
+            'scope' => 'openid email profile',
+            'access_type' => 'online',
+            'prompt' => 'select_account',
+            'state' => $state,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'state' => $state,
+            'auth_url' => 'https://accounts.google.com/o/oauth2/v2/auth?' . $params,
+        ]);
+    }
+
+    /**
+     * GET /auth/google/callback
+     * Callback resmi dari Google OAuth 2.0: tukar authorization code -> userinfo -> kirim kode aktivasi 10 digit jika akun baru / belum aktif.
+     */
+    public function googleOAuthCallback(Request $request)
+    {
+        $state = trim((string) $request->query('state', ''));
+        $code = trim((string) $request->query('code', ''));
+        $oauthError = trim((string) $request->query('error', ''));
+
+        if ($state === '' || ! Cache::has("google_oauth_state_{$state}")) {
+            return response()->view('auth.google-callback', [
+                'success' => false,
+                'title' => 'Sesi Autentikasi Tidak Valid',
+                'message' => 'Sesi autentikasi sudah berakhir atau tidak valid. Silakan ulangi dari aplikasi Manufaktur.',
+            ], 400);
+        }
+
+        if ($oauthError !== '' || $code === '') {
+            Cache::put("google_oauth_state_{$state}", [
+                'status' => 'failed',
+                'message' => 'Autentikasi Google dibatalkan oleh pengguna.',
+            ], now()->addMinutes(5));
+
+            return response()->view('auth.google-callback', [
+                'success' => false,
+                'title' => 'Autentikasi Dibatalkan',
+                'message' => 'Proses masuk dengan Google dibatalkan. Silakan kembali ke aplikasi.',
+            ]);
+        }
+
+        try {
+            $tokenResponse = Http::asForm()->timeout(15)->post('https://oauth2.googleapis.com/token', [
+                'code' => $code,
+                'client_id' => config('services.google.client_id'),
+                'client_secret' => config('services.google.client_secret'),
+                'redirect_uri' => config('services.google.redirect'),
+                'grant_type' => 'authorization_code',
+            ]);
+
+            if (! $tokenResponse->successful()) {
+                Log::warning('Google OAuth token exchange failed', ['body' => $tokenResponse->body()]);
+                Cache::put("google_oauth_state_{$state}", [
+                    'status' => 'failed',
+                    'message' => 'Gagal memverifikasi akun Google Anda. Silakan coba kembali.',
+                ], now()->addMinutes(5));
+
+                return response()->view('auth.google-callback', [
+                    'success' => false,
+                    'title' => 'Verifikasi Google Gagal',
+                    'message' => 'Gagal menukar kode otorisasi Google. Silakan coba lagi dari aplikasi.',
+                ], 400);
+            }
+
+            $accessToken = $tokenResponse->json('access_token');
+            $userInfoResponse = Http::withToken($accessToken)
+                ->timeout(15)
+                ->get('https://openidconnect.googleapis.com/v1/userinfo');
+
+            if (! $userInfoResponse->successful()) {
+                Cache::put("google_oauth_state_{$state}", [
+                    'status' => 'failed',
+                    'message' => 'Gagal mengambil profil akun Google.',
+                ], now()->addMinutes(5));
+
+                return response()->view('auth.google-callback', [
+                    'success' => false,
+                    'title' => 'Gagal Memuat Profil Google',
+                    'message' => 'Tidak dapat mengambil informasi akun Google Anda. Silakan coba lagi.',
+                ], 400);
+            }
+
+            $googleUser = $userInfoResponse->json();
+            $email = strtolower(trim((string) ($googleUser['email'] ?? '')));
+            $rawName = trim((string) ($googleUser['name'] ?? 'Pengguna Google'));
+            $googleId = trim((string) ($googleUser['sub'] ?? ''));
+            $avatar = $googleUser['picture'] ?? null;
+
+            if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                Cache::put("google_oauth_state_{$state}", [
+                    'status' => 'failed',
+                    'message' => 'Akun Google tidak memiliki alamat email yang valid.',
+                ], now()->addMinutes(5));
+
+                return response()->view('auth.google-callback', [
+                    'success' => false,
+                    'title' => 'Email Tidak Valid',
+                    'message' => 'Akun Google Anda tidak menyediakan alamat email yang valid.',
+                ], 400);
+            }
+
+            // Sanitasi nama sementara sesuai aturan huruf & spasi saja (max 150)
+            $cleanGoogleName = trim(preg_replace('/[^A-Za-z\s]/', '', $rawName));
+            $cleanGoogleName = trim(preg_replace('/\s+/', ' ', $cleanGoogleName));
+            if ($cleanGoogleName === '') {
+                $cleanGoogleName = 'Pelanggan Manufaktur';
+            }
+            $cleanGoogleName = mb_substr($cleanGoogleName, 0, 150);
+
+            // Isolasi keamanan: Akun Admin dilarang login via mobile app
+            $existingUser = User::where('email', $email)->first();
+            if ($existingUser && ($existingUser->isAdmin() || $existingUser->role === User::ROLE_ADMIN)) {
+                Cache::put("google_oauth_state_{$state}", [
+                    'status' => 'failed',
+                    'message' => 'Akses ditolak. Akun administrator hanya dapat login melalui Panel Admin Web.',
+                ], now()->addMinutes(5));
+
+                return response()->view('auth.google-callback', [
+                    'success' => false,
+                    'title' => 'Akses Ditolak',
+                    'message' => 'Akun administrator tidak dapat masuk melalui aplikasi mobile.',
+                ], 403);
+            }
+
+            // Cek apakah akun baru atau belum teraktivasi kode email
+            if (! $existingUser || ! $existingUser->is_active || $existingUser->email_verified_at === null) {
+                $activationCode = $this->generate10DigitCode();
+
+                $user = DB::transaction(function () use ($existingUser, $cleanGoogleName, $email, $googleId, $avatar, $activationCode) {
+                    if (! $existingUser) {
+                        $user = User::create([
+                            'name' => $cleanGoogleName,
+                            'email' => $email,
+                            'phone' => null,
+                            'avatar' => $avatar,
+                            'password' => Hash::make(Str::random(32)),
+                            'role' => User::ROLE_CUSTOMER,
+                            'is_active' => false,
+                            'email_verified_at' => null,
+                            'activation_code' => $activationCode,
+                            'activation_code_expires_at' => Carbon::now()->addMinutes(15),
+                            'auth_provider' => 'google',
+                            'google_id' => $googleId ?: null,
+                        ]);
+                    } else {
+                        $existingUser->activation_code = $activationCode;
+                        $existingUser->activation_code_expires_at = Carbon::now()->addMinutes(15);
+                        if ($googleId !== '') {
+                            $existingUser->google_id = $googleId;
+                        }
+                        if ($avatar) {
+                            $existingUser->avatar = $avatar;
+                        }
+                        if (empty($existingUser->auth_provider)) {
+                            $existingUser->auth_provider = 'google';
+                        }
+                        $existingUser->save();
+                        $user = $existingUser;
+                    }
+
+                    $customer = Customer::where('email', $email)->first();
+                    if (! $customer) {
+                        Customer::create([
+                            'customer_code' => 'GOOG-' . strtoupper(substr(uniqid(), -6)),
+                            'name' => $user->name,
+                            'email' => $email,
+                            'phone' => null,
+                            'company' => 'Mitra ' . $user->name,
+                            'address' => '-',
+                        ]);
+                    }
+
+                    return $user;
+                });
+
+                try {
+                    Mail::to($user->email)->send(new AccountActivationMail($user, $activationCode));
+                } catch (Throwable $mailEx) {
+                    Log::warning('Gagal mengirim email kode aktivasi Google OAuth: ' . $mailEx->getMessage(), [
+                        'email' => $user->email,
+                    ]);
+                }
+
+                Cache::put("google_oauth_state_{$state}", [
+                    'status' => 'needs_activation',
+                    'email' => $user->email,
+                    'name' => $user->name,
+                    'message' => 'Akun Google terverifikasi! Kode aktivasi 10 digit telah dikirim ke email ' . $user->email . '. Masukkan kode untuk melanjutkan.',
+                ], now()->addMinutes(10));
+
+                return response()->view('auth.google-callback', [
+                    'success' => true,
+                    'title' => 'Akun Google Berhasil Terhubung',
+                    'message' => 'Kode aktivasi 10 digit telah dikirim ke ' . $user->email . '. Kembali ke aplikasi Manufaktur untuk memasukkan kode aktivasi.',
+                ]);
+            }
+
+            // Akun sudah aktif sebelumnya -> update metadata Google & terbitkan token Sanctum
+            if ($googleId !== '' && empty($existingUser->google_id)) {
+                $existingUser->google_id = $googleId;
+            }
+            if ($avatar) {
+                $existingUser->avatar = $avatar;
+            }
+            $existingUser->save();
+
+            $customer = Customer::where('email', $email)->first();
+            if (! $customer) {
+                $customer = Customer::create([
+                    'customer_code' => 'GOOG-' . strtoupper(substr(uniqid(), -6)),
+                    'name' => $existingUser->name,
+                    'email' => $email,
+                    'phone' => $existingUser->phone,
+                    'company' => 'Mitra ' . $existingUser->name,
+                    'address' => '-',
+                ]);
+            }
+
+            $existingUser->tokens()->where('name', 'manufaktur-mobile-google')->delete();
+            $token = $existingUser->createToken('manufaktur-mobile-google')->plainTextToken;
+            $needsProfile = $this->needsProfileCompletion($existingUser, $customer);
+
+            Cache::put("google_oauth_state_{$state}", [
+                'status' => $needsProfile ? 'needs_profile' : 'completed',
+                'needs_profile_completion' => $needsProfile,
+                'token' => $token,
+                'message' => $needsProfile
+                    ? 'Masuk dengan Google berhasil! Silakan lengkapi Nama Lengkap, No. Telepon, dan Alamat Lengkap Anda.'
+                    : 'Masuk dengan Google berhasil!',
+                'user' => [
+                    'id' => $existingUser->id,
+                    'name' => $existingUser->name,
+                    'email' => $existingUser->email,
+                    'phone' => $existingUser->phone,
+                    'address' => ($customer->address && trim($customer->address) !== '-') ? $customer->address : null,
+                    'avatar' => $existingUser->avatar,
+                    'company' => $customer->company,
+                    'customer_id' => $customer->id,
+                    'auth_provider' => $existingUser->auth_provider ?? 'google',
+                    'is_active' => true,
+                ],
+            ], now()->addMinutes(10));
+
+            return response()->view('auth.google-callback', [
+                'success' => true,
+                'title' => 'Berhasil Masuk dengan Google',
+                'message' => 'Autentikasi selesai. Silakan kembali ke aplikasi Manufaktur.',
+            ]);
+        } catch (Throwable $e) {
+            Log::error('googleOAuthCallback error: ' . $e->getMessage());
+            Cache::put("google_oauth_state_{$state}", [
+                'status' => 'failed',
+                'message' => 'Terjadi kendala saat memproses autentikasi Google.',
+            ], now()->addMinutes(5));
+
+            return response()->view('auth.google-callback', [
+                'success' => false,
+                'title' => 'Terjadi Kendala',
+                'message' => 'Gagal memproses autentikasi Google. Silakan coba lagi dari aplikasi.',
+            ], 500);
+        }
+    }
+
+    /**
+     * GET /api/auth/google/status/{state}
+     * Polling dari aplikasi mobile untuk mengecek hasil callback Google OAuth 2.0.
+     */
+    public function googleOAuthStatus(string $state): JsonResponse
+    {
+        $key = "google_oauth_state_{$state}";
+        $payload = Cache::get($key);
+
+        if (! $payload) {
+            return response()->json([
+                'success' => false,
+                'status' => 'expired',
+                'message' => 'Sesi Google OAuth telah kadaluwarsa. Silakan coba lagi.',
+            ], 404);
+        }
+
+        if (($payload['status'] ?? 'pending') === 'pending') {
+            return response()->json([
+                'success' => true,
+                'status' => 'pending',
+            ]);
+        }
+
+        // Untuk status yang mengandung token (completed / needs_profile), hapus segera (single-use).
+        // Untuk needs_activation / failed (tanpa token/OTP), biarkan singkat agar aman jika app Android sedang background.
+        $status = $payload['status'] ?? '';
+        if (in_array($status, ['completed', 'needs_profile'], true)) {
+            Cache::forget($key);
+        } else {
+            Cache::put($key, $payload, now()->addSeconds(90));
+        }
+
+        return response()->json(array_merge([
+            'success' => $status !== 'failed',
+        ], $payload));
+    }
+
+    /**
+     * POST /api/auth/complete-profile
+     * Melengkapi Nama Lengkap, Nomor Telepon, dan Alamat Lengkap setelah verifikasi kode email (OAuth Google).
+     */
+    public function completeProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pengguna tidak terautentikasi.',
+            ], 401);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150', 'regex:' . \App\Support\InputSanitizer::NAME_REGEX],
+            'phone' => ['required', 'string', 'min:8', 'max:20', 'regex:' . \App\Support\InputSanitizer::PHONE_REGEX],
+            'address' => ['required', 'string', 'min:10', 'max:255', 'regex:' . \App\Support\InputSanitizer::ADDRESS_REGEX],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'name.max' => 'Nama lengkap maksimal 150 karakter.',
+            'name.regex' => 'Nama lengkap hanya boleh berisi huruf dan spasi.',
+            'phone.required' => 'Nomor telepon / WhatsApp wajib diisi.',
+            'phone.min' => 'Nomor telepon minimal 8 digit angka.',
+            'phone.regex' => 'Nomor telepon hanya boleh berisi angka (tanpa +, -, atau spasi).',
+            'address.required' => 'Alamat lengkap wajib diisi.',
+            'address.min' => 'Alamat lengkap minimal 10 karakter.',
+            'address.max' => 'Alamat lengkap maksimal 255 karakter.',
+            'address.regex' => 'Alamat hanya boleh berisi huruf, angka, dan tanda baca standar.',
+        ]);
+
+        try {
+            $cleanName = trim(preg_replace('/\s+/', ' ', strip_tags($validated['name'])));
+            $cleanPhone = trim($validated['phone']);
+            $cleanAddress = trim(strip_tags($validated['address']));
+
+            $customer = DB::transaction(function () use ($user, $cleanName, $cleanPhone, $cleanAddress) {
+                $user->name = $cleanName;
+                $user->phone = $cleanPhone;
+                $user->save();
+
+                $customer = Customer::where('email', $user->email)->first();
+                if (! $customer) {
+                    $customer = Customer::create([
+                        'customer_code' => 'GOOG-' . strtoupper(substr(uniqid(), -6)),
+                        'name' => $cleanName,
+                        'email' => $user->email,
+                        'phone' => $cleanPhone,
+                        'company' => 'Mitra ' . $cleanName,
+                        'address' => $cleanAddress,
+                    ]);
+                } else {
+                    $customer->name = $cleanName;
+                    $customer->phone = $cleanPhone;
+                    $customer->address = $cleanAddress;
+                    if (empty($customer->company) || str_starts_with($customer->company, 'Mitra ')) {
+                        $customer->company = 'Mitra ' . $cleanName;
+                    }
+                    $customer->save();
+                }
+
+                $defaultAddr = $customer->addresses()->where('is_default', true)->first();
+                if ($defaultAddr) {
+                    $defaultAddr->update(['address' => $cleanAddress]);
+                } else {
+                    $customer->addresses()->create([
+                        'label' => 'Alamat Utama',
+                        'address' => $cleanAddress,
+                        'is_default' => true,
+                    ]);
+                }
+
+                return $customer;
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Profil berhasil dilengkapi! Selamat datang di aplikasi Manufaktur.',
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'address' => $customer->address,
+                    'avatar' => $user->avatar,
+                    'company' => $customer->company,
+                    'customer_id' => $customer->id,
+                    'auth_provider' => $user->auth_provider ?? 'google',
+                    'is_active' => true,
+                ],
+            ]);
+        } catch (Throwable $e) {
+            Log::error('AuthController completeProfile error: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyimpan data profil Anda.',
+            ], 500);
+        }
+    }
+
+    /**
+     * Cek apakah akun Google OAuth masih perlu melengkapi Nama, No. Telepon, dan Alamat Lengkap.
+     */
+    private function needsProfileCompletion(User $user, ?Customer $customer): bool
+    {
+        if (($user->auth_provider ?? 'email') !== 'google') {
+            return false;
+        }
+
+        $hasPhone = ! empty(trim((string) $user->phone));
+        $addr = trim((string) ($customer?->address ?? ''));
+        $hasAddress = $addr !== '' && $addr !== '-';
+
+        return ! $hasPhone || ! $hasAddress;
+    }
+
+    /**
      * POST /api/auth/google
-     * Login / Registrasi aman via Google OAuth
+     * Login / Registrasi aman via Google OAuth (legacy / direct)
      */
     public function googleAuth(Request $request): JsonResponse
     {

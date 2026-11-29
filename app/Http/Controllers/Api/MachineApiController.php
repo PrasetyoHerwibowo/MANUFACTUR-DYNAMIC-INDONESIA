@@ -18,62 +18,68 @@ class MachineApiController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $version = \Illuminate\Support\Facades\Cache::get('api_machines_version', 1);
-            $cacheKey = "api_machines_v{$version}_" . md5(json_encode($request->all()));
+            $query = Machine::query()
+                ->with(['category', 'images'])
+                ->where('is_active', true);
 
-            $machines = \Illuminate\Support\Facades\Cache::remember($cacheKey, 3600, function () use ($request) {
-                $query = Machine::query()
-                    ->with(['category', 'images'])
-                    ->where('is_active', true);
+            if ($request->filled('category_id')) {
+                $query->where('category_id', $request->input('category_id'));
+            }
 
-                if ($request->filled('category_id')) {
-                    $query->where('category_id', $request->input('category_id'));
-                }
+            if ($request->filled('search')) {
+                $search = $request->input('search');
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'ilike', "%{$search}%")
+                      ->orWhere('model_code', 'ilike', "%{$search}%")
+                      ->orWhere('function', 'ilike', "%{$search}%")
+                      ->orWhere('description', 'ilike', "%{$search}%");
+                });
+            }
 
-                if ($request->filled('search')) {
-                    $search = $request->input('search');
-                    $query->where(function ($q) use ($search) {
-                        $q->where('name', 'ilike', "%{$search}%")
-                          ->orWhere('model_code', 'ilike', "%{$search}%")
-                          ->orWhere('function', 'ilike', "%{$search}%")
-                          ->orWhere('description', 'ilike', "%{$search}%");
-                    });
-                }
+            $machines = $query->latest('id')->get()->map(function ($m) {
+                $categoryName = $m->category?->name ?? 'MD-Coffee Series';
+                $haystack = strtolower($m->name . ' ' . $categoryName);
+                $isKakao = $m->series === 'cocoa'
+                    || $m->category?->series === 'cocoa'
+                    || str_contains($haystack, 'cocoa')
+                    || str_contains($haystack, 'kakao')
+                    || str_contains($haystack, 'cokelat');
+                $isHulu = str_contains(strtolower($m->name . ' ' . $m->function), 'pulper')
+                    || str_contains(strtolower($m->name . ' ' . $m->function), 'huller')
+                    || str_contains(strtolower($m->name . ' ' . $m->function), 'fermentasi')
+                    || str_contains(strtolower($m->name . ' ' . $m->function), 'pengering');
 
-                return $query->latest('id')->get()->map(function ($m) {
-                    $categoryName = $m->category?->name ?? 'Mesin Pengolahan Kopi';
-                    $isKakao = str_contains(strtolower($m->name . ' ' . $categoryName), 'kakao');
-                    $isHulu = str_contains(strtolower($m->name . ' ' . $m->function), 'pulper') || str_contains(strtolower($m->name . ' ' . $m->function), 'huller') || str_contains(strtolower($m->name . ' ' . $m->function), 'fermentasi') || str_contains(strtolower($m->name . ' ' . $m->function), 'pengering');
-
-                    return [
-                        'id' => $m->id,
-                        'name' => $m->name,
-                        'slug' => $m->slug,
-                        'model_code' => $m->model_code,
-                        'category' => $categoryName,
-                        'category_id' => $m->category_id,
-                        'commodity' => $isKakao ? 'Kakao' : 'Kopi',
-                        'process_stage' => $isHulu ? 'Hulu' : 'Hilir',
-                        'price' => (float) ($m->price > 0 ? $m->price : 25000000),
-                        'function' => $m->function,
-                        'description' => $m->description,
-                        'capacity' => $m->capacity,
-                        'power' => $m->power,
-                        'dimension' => $m->dimension,
-                        'weight' => $m->weight,
-                        'specifications' => $m->specifications,
-                        'image_url' => $this->resolveMachineImage($m),
-                        'images' => $m->images->map(fn($img) => $img->imageUrl())->toArray(),
-                        'rating' => 4.9,
-                        'is_ready_stock' => true,
-                    ];
-                })->toArray();
-            });
+                return [
+                    'id' => $m->id,
+                    'name' => $m->name,
+                    'slug' => $m->slug,
+                    'model_code' => $m->model_code,
+                    'category' => $categoryName,
+                    'category_id' => $m->category_id,
+                    'series' => $m->series ?? ($isKakao ? 'cocoa' : 'coffee'),
+                    'commodity' => $isKakao ? 'Kakao' : 'Kopi',
+                    'process_stage' => $isHulu ? 'Hulu' : 'Hilir',
+                    'price' => (float) ($m->price > 0 ? $m->price : 25000000),
+                    'formatted_price' => \App\Support\InputSanitizer::formatRupiah($m->price > 0 ? $m->price : 25000000),
+                    'function' => $m->function,
+                    'description' => $m->description,
+                    'capacity' => $m->capacity,
+                    'power' => $m->displayPower(),
+                    'dimension' => $m->displayDimension(),
+                    'weight' => $m->displayWeight(),
+                    'material' => $m->material,
+                    'specifications' => $m->specifications,
+                    'image_url' => $this->resolveMachineImage($m),
+                    'images' => $m->images->map(fn($img) => $img->imageUrl())->toArray(),
+                    'rating' => 4.9,
+                    'is_ready_stock' => true,
+                ];
+            })->toArray();
 
             return response()->json([
                 'success' => true,
                 'data' => $machines,
-            ]);
+            ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         } catch (Throwable $e) {
             Log::error('MachineApiController index error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
@@ -105,6 +111,14 @@ class MachineApiController extends Controller
                 ], 404);
             }
 
+            $categoryName = $machine->category?->name ?? 'MD-Coffee Series';
+            $haystack = strtolower($machine->name . ' ' . $categoryName);
+            $isKakao = $machine->series === 'cocoa'
+                || $machine->category?->series === 'cocoa'
+                || str_contains($haystack, 'cocoa')
+                || str_contains($haystack, 'kakao')
+                || str_contains($haystack, 'cokelat');
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -112,20 +126,24 @@ class MachineApiController extends Controller
                     'name' => $machine->name,
                     'slug' => $machine->slug,
                     'model_code' => $machine->model_code,
-                    'category' => $machine->category?->name ?? 'Mesin Industri',
+                    'category' => $categoryName,
                     'category_id' => $machine->category_id,
+                    'series' => $machine->series ?? ($isKakao ? 'cocoa' : 'coffee'),
+                    'commodity' => $isKakao ? 'Kakao' : 'Kopi',
                     'price' => (float) ($machine->price > 0 ? $machine->price : 25000000),
+                    'formatted_price' => \App\Support\InputSanitizer::formatRupiah($machine->price > 0 ? $machine->price : 25000000),
                     'function' => $machine->function,
                     'description' => $machine->description,
                     'capacity' => $machine->capacity,
-                    'power' => $machine->power,
-                    'dimension' => $machine->dimension,
-                    'weight' => $machine->weight,
+                    'power' => $machine->displayPower(),
+                    'dimension' => $machine->displayDimension(),
+                    'weight' => $machine->displayWeight(),
+                    'material' => $machine->material,
                     'specifications' => $machine->specifications,
-                    'image_url' => $machine->primaryImageUrl() ?? $machine->photo ?? 'https://images.unsplash.com/photo-1517256064527-09c73fc73e38?w=800&auto=format&fit=crop&q=80',
+                    'image_url' => $this->resolveMachineImage($machine),
                     'images' => $machine->images->map(fn($img) => $img->imageUrl())->toArray(),
                 ],
-            ]);
+            ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         } catch (Throwable $e) {
             Log::error('MachineApiController show error: ' . $e->getMessage(), [
                 'id' => $id,

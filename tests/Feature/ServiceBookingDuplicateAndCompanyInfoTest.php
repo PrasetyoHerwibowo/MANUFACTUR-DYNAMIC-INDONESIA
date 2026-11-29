@@ -82,16 +82,16 @@ class ServiceBookingDuplicateAndCompanyInfoTest extends TestCase
             ->assertJsonPath('data.whatsapp', '6281299998888')
             ->assertJsonPath('data.city', 'Kabupaten Jember, Jawa Timur');
 
-        // Admin mengubah nomor telepon via /admin/akun -> langsung ter-update
+        // Admin mengubah nomor telepon via /admin/akun (hanya angka tanpa tanda -) -> langsung ter-update
         $this->actingAs($admin)->put(route('admin.account.update'), [
-            'name' => $admin->name,
+            'name' => 'Admin Utama',
             'email' => $admin->email,
-            'phone' => '0851-7777-6666',
+            'phone' => '085177776666',
         ])->assertRedirect(route('admin.account.edit'));
 
         $resAfter = $this->getJson('/api/company-info');
         $resAfter->assertOk()
-            ->assertJsonPath('data.phone', '0851-7777-6666')
+            ->assertJsonPath('data.phone', '085177776666')
             ->assertJsonPath('data.whatsapp', '6285177776666');
     }
 

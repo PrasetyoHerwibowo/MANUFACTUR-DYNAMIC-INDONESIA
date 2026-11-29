@@ -19,14 +19,14 @@
             :value="number_format($stats['menunggu'], 0, ',', '.')"
             icon="fas fa-hourglass-half"
             gradient="stat-card-gradient-2"
-            :note="'Rp '.number_format($stats['nilai_menunggu'], 0, ',', '.')" />
+            :note="\App\Support\InputSanitizer::formatRupiah($stats['nilai_menunggu'])" />
 
         <x-admin.stat-card
             label="Pembayaran Lunas"
             :value="number_format($stats['lunas'], 0, ',', '.')"
             icon="fas fa-check-circle"
             gradient="stat-card-gradient-4"
-            :note="'Rp '.number_format($stats['nilai_lunas'], 0, ',', '.')" />
+            :note="\App\Support\InputSanitizer::formatRupiah($stats['nilai_lunas'])" />
 
         <x-admin.stat-card
             label="Pembayaran Gagal"
@@ -91,7 +91,7 @@
 
     </div>
 
-    <div class="glass-card overflow-hidden rounded-2xl shadow-lg">
+    <div class="glass-card overflow-hidden rounded-2xl shadow-xs">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 <thead class="bg-gray-50 text-left text-xs font-bold uppercase tracking-wide text-gray-500 dark:bg-gray-800 dark:text-gray-400">
@@ -165,13 +165,13 @@
                             </td>
 
                             <td class="px-5 py-3.5">
-                                <p class="font-semibold text-gray-800 dark:text-gray-100">{{ $order->customer?->name ?? 'Pelanggan dihapus' }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $order->customer?->company ?: $order->customer?->email }}</p>
+                                <p class="max-w-[220px] truncate font-semibold text-gray-800 dark:text-gray-100" title="{{ $order->customer?->name ?? 'Pelanggan dihapus' }}">{{ $order->customer?->name ?? 'Pelanggan dihapus' }}</p>
+                                <p class="max-w-[220px] truncate text-xs text-gray-500 dark:text-gray-400" title="{{ $order->customer?->company ?: $order->customer?->email }}">{{ $order->customer?->company ?: $order->customer?->email }}</p>
                             </td>
 
                             <td class="px-5 py-3.5">
                                 @forelse ($order->items as $item)
-                                    <p class="text-xs font-semibold text-gray-800 dark:text-gray-100">
+                                    <p class="max-w-[220px] truncate text-xs font-semibold text-gray-800 dark:text-gray-100" title="{{ $item->machineName() }}">
                                         {{ $item->machineName() }}
                                         @if ($item->machineCode())
                                             <span class="font-mono text-[10px] font-normal text-gray-400">{{ $item->machineCode() }}</span>
@@ -182,7 +182,7 @@
                                 @endforelse
                             </td>
 
-                            <td class="px-5 py-3.5 text-center text-gray-700 dark:text-gray-200">
+                            <td class="px-5 py-3.5 text-center text-gray-700 tabular-nums dark:text-gray-200">
                                 @forelse ($order->items as $item)
                                     <span class="block text-xs font-bold">{{ $item->quantity }}</span>
                                 @empty
@@ -190,8 +190,8 @@
                                 @endforelse
                             </td>
 
-                            <td class="whitespace-nowrap px-5 py-3.5 font-semibold text-gray-800 dark:text-gray-100">
-                                Rp {{ number_format((float) $order->total_amount, 0, ',', '.') }}
+                            <td class="whitespace-nowrap px-5 py-3.5 font-semibold text-gray-800 tabular-nums dark:text-gray-100">
+                                {{ \App\Support\InputSanitizer::formatRupiah($order->total_amount) }}
                             </td>
 
                             <td class="whitespace-nowrap px-5 py-3.5">

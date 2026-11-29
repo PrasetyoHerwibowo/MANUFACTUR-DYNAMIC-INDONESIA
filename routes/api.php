@@ -77,6 +77,7 @@ Route::middleware('throttle:15,1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login']);
 
     // Login & Registrasi via Google OAuth
+    Route::post('/auth/google/init', [AuthController::class, 'googleOAuthInit']);
     Route::post('/auth/google', [AuthController::class, 'googleAuth']);
     Route::post('/google', [AuthController::class, 'googleAuth']);
     Route::post('/auth/sso', [AuthController::class, 'sso']);
@@ -91,6 +92,9 @@ Route::middleware('throttle:15,1')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });
 
+// Polling status Google OAuth 2.0 (rate limit lebih longgar untuk polling 2 detik)
+Route::middleware('throttle:60,1')->get('/auth/google/status/{state}', [AuthController::class, 'googleOAuthStatus']);
+
 // ==========================================================
 // 2. PROTECTED ROUTES (Wajib Login & Menggunakan Sanctum Bearer Token)
 // Sesi Akun & Profil Pengguna
@@ -98,5 +102,6 @@ Route::middleware('throttle:15,1')->group(function () {
 Route::middleware(['auth:sanctum', 'api.customer'])->group(function () {
     // Sesi & Profil Pengguna
     Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/auth/complete-profile', [AuthController::class, 'completeProfile']);
     Route::post('/logout', [AuthController::class, 'logout']);
 });

@@ -10,7 +10,6 @@
         [
             'group' => 'Data Produk',
             'items' => [
-                ['route' => 'admin.categories.index', 'icon' => 'fas fa-layer-group', 'label' => 'Jenis Mesin', 'match' => 'admin.categories.*'],
                 ['route' => 'admin.machines.index', 'icon' => 'fas fa-cogs', 'label' => 'Model Mesin', 'match' => 'admin.machines.*'],
             ],
         ],
@@ -116,13 +115,12 @@
                         $notifikasi = $badgeCount($item);
                     @endphp
                     <a href="{{ route($item['route']) }}"
+                       data-nav-route="{{ $item['route'] }}"
                        class="nav-item flex w-full items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-sm font-medium transition-all {{ $active ? 'border-zinc-950 bg-zinc-100 font-semibold text-zinc-950' : 'border-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950' }}">
                         <i aria-hidden="true" class="{{ $item['icon'] }} w-5 {{ $active ? 'text-zinc-950' : 'text-zinc-500' }}"></i>
                         <span>{{ $item['label'] }}</span>
 
-                        @if ($notifikasi > 0)
-                            <span class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{{ $notifikasi }}</span>
-                        @endif
+                        <span data-nav-badge class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white {{ $notifikasi > 0 ? '' : 'hidden' }}">{{ $notifikasi }}</span>
                     </a>
                 @endforeach
             @endforeach
@@ -189,7 +187,7 @@
             </div>
         </header>
 
-        <div class="animate-fade-in p-4 sm:p-6">
+        <div id="adminContentArea" class="animate-fade-in p-4 sm:p-6">
             @if (session('success'))
                 <x-alert type="success" class="mb-5">{{ session('success') }}</x-alert>
             @endif
@@ -260,6 +258,140 @@
 
         desktop.addEventListener('change', syncSidebar);
         syncSidebar();
+    })();
+</script>
+
+{{-- Toast Notifikasi Sinkronisasi Real-Time --}}
+<div id="adminRealtimeToast"
+     class="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm translate-y-3 items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-300"
+     role="status" aria-live="polite">
+    <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"></span>
+    <span id="adminRealtimeToastText" class="flex-1 leading-snug"></span>
+</div>
+
+<script>
+    (function () {
+        const pulseUrl = @json(route('admin.realtime.pulse'));
+        let lastSignature = null;
+        let lastState = null;
+        let isPolling = false;
+        let toastTimer = null;
+
+        function showRealtimeToast(message) {
+            const toast = document.getElementById('adminRealtimeToast');
+            const text = document.getElementById('adminRealtimeToastText');
+            if (!toast || !text) return;
+
+            text.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 4500);
+        }
+
+        function updateSidebarBadges(badges) {
+            if (!badges) return;
+            Object.entries(badges).forEach(([routeName, count]) => {
+                const link = document.querySelector(`[data-nav-route="${routeName}"]`);
+                const badge = link?.querySelector('[data-nav-badge]');
+                if (!badge) return;
+                const n = Number(count) || 0;
+                badge.textContent = String(n);
+                badge.classList.toggle('hidden', n <= 0);
+            });
+        }
+
+        function isAdminEditingForm() {
+            const path = window.location.pathname;
+            if (path.endsWith('/create') || path.endsWith('/edit') || path.includes('/akun') || path.includes('/profil')) {
+                return true;
+            }
+            const active = document.activeElement;
+            if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+                return true;
+            }
+            return false;
+        }
+
+        function describeChange(prev, next) {
+            if (!prev || !next) return 'Data terbaru telah disinkronkan.';
+            if (next.orders.max_id > prev.orders.max_id) return 'Pesanan baru masuk dari pelanggan.';
+            if (next.custom_orders.max_id > prev.custom_orders.max_id) return 'Pengajuan custom order baru masuk.';
+            if (next.services.max_id > prev.services.max_id) return 'Booking servis baru masuk dari pelanggan.';
+            if (next.warranties.max_id > prev.warranties.max_id) return 'Klaim garansi baru masuk dari pelanggan.';
+            if (next.orders.max_updated !== prev.orders.max_updated) return 'Status / pembayaran pesanan diperbarui.';
+            if (next.custom_orders.max_updated !== prev.custom_orders.max_updated) return 'Status custom order diperbarui.';
+            if (next.services.max_updated !== prev.services.max_updated) return 'Data booking servis diperbarui.';
+            if (next.warranties.max_updated !== prev.warranties.max_updated) return 'Data klaim garansi diperbarui.';
+            return 'Data terbaru telah disinkronkan.';
+        }
+
+        async function refreshContentSeamlessly() {
+            if (isAdminEditingForm()) return;
+
+            try {
+                const res = await fetch(window.location.href, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Cache-Control': 'no-cache' },
+                    credentials: 'same-origin',
+                });
+                if (!res.ok) return;
+
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const freshContent = doc.getElementById('adminContentArea');
+                const currentContent = document.getElementById('adminContentArea');
+
+                if (freshContent && currentContent) {
+                    currentContent.innerHTML = freshContent.innerHTML;
+                    if (typeof window.initAdminDashboardCharts === 'function') {
+                        window.initAdminDashboardCharts();
+                    }
+                }
+            } catch (_) {}
+        }
+
+        async function pollRealtime() {
+            if (isPolling || document.visibilityState !== 'visible') return;
+            isPolling = true;
+            try {
+                const res = await fetch(pulseUrl, {
+                    headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' },
+                    credentials: 'same-origin',
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+
+                updateSidebarBadges(data.badges);
+
+                if (lastSignature === null) {
+                    lastSignature = data.signature;
+                    lastState = data.state;
+                    return;
+                }
+
+                if (data.signature && data.signature !== lastSignature) {
+                    const msg = describeChange(lastState, data.state);
+                    lastSignature = data.signature;
+                    lastState = data.state;
+                    showRealtimeToast(msg);
+                    await refreshContentSeamlessly();
+                }
+            } catch (_) {
+            } finally {
+                isPolling = false;
+            }
+        }
+
+        // Jalankan cek awal & polling setiap 5 detik saat tab aktif
+        pollRealtime();
+        setInterval(pollRealtime, 5000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') pollRealtime();
+        });
     })();
 </script>
 

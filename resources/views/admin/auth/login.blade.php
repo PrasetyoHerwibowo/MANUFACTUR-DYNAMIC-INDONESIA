@@ -21,18 +21,18 @@
             font-family: 'Playfair Display', Georgia, serif;
         }
         .glass-login-card {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(240, 244, 248, 0.45) 50%, rgba(220, 227, 236, 0.55) 100%);
+            background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(24px);
             -webkit-backdrop-filter: blur(24px);
-            border: 1px solid rgba(255, 255, 255, 0.7);
-            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 25px 50px -12px rgba(9, 9, 11, 0.35), 0 0 0 1px rgba(24, 24, 27, 0.06);
         }
         .glass-info-card {
-            background: rgba(18, 18, 20, 0.65);
+            background: rgba(9, 9, 11, 0.76);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.55);
         }
     </style>
 </head>
@@ -100,20 +100,20 @@
                     </div>
 
                     <!-- Welcome Title -->
-                    <div class="text-center mb-6">
-                        <h1 class="font-serif-title text-xl sm:text-2xl font-bold text-zinc-900 tracking-tight leading-snug">
-                            Welcome Back to<br>
+                    <div class="mb-6 min-w-0 text-center">
+                        <h1 class="font-serif-title break-words text-xl font-bold leading-snug tracking-tight text-zinc-950 sm:text-2xl">
+                            Selamat Datang di<br>
                             <span>{{ $company->name }}</span>
                         </h1>
-                        <p class="text-xs text-zinc-600 mt-1.5 font-medium">
+                        <p class="mt-1.5 text-xs font-medium text-zinc-600">
                             Masuk untuk mengelola operasional sistem
                         </p>
                     </div>
 
                     <!-- Flash Messages & Error Handling -->
                     @if ($errors->any())
-                        <div class="mb-4 rounded-xl bg-red-500/10 border border-red-500/25 p-3 text-xs text-red-700 backdrop-blur-sm">
-                            <ul class="list-disc list-inside space-y-0.5">
+                        <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+                            <ul class="list-disc list-inside space-y-0.5 break-words">
                                 @foreach ($errors->all() as $error)
                                     <li>{{ $error }}</li>
                                 @endforeach
@@ -122,7 +122,7 @@
                     @endif
 
                     @if (session('status'))
-                        <div class="mb-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3 text-xs text-emerald-800 backdrop-blur-sm">
+                        <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800 break-words">
                             {{ session('status') }}
                         </div>
                     @endif
@@ -133,58 +133,62 @@
 
                         <!-- Email Administrator -->
                         <div>
-                            <label for="email" class="block text-xs font-semibold text-zinc-700 mb-1.5">
+                            <label for="email" class="mb-1.5 block text-xs font-semibold text-zinc-800">
                                 Email Administrator
                             </label>
-                            <input type="email" 
-                                   name="email" 
-                                   id="email" 
-                                   value="{{ old('email') }}" 
-                                   required 
+                            <input type="email"
+                                   name="email"
+                                   id="email"
+                                   value="{{ old('email') }}"
+                                   maxlength="150"
+                                   data-input-filter="email"
+                                   autocomplete="email"
+                                   required
                                    autofocus
-                                   placeholder="admin@example.com"
-                                   class="w-full px-4 py-3 rounded-xl bg-white/70 border border-white/80 focus:bg-white focus:border-zinc-500 focus:ring-2 focus:ring-zinc-400/20 text-sm text-zinc-900 placeholder-zinc-400 outline-none transition duration-150 shadow-sm">
+                                   placeholder="admin@manufacturdynamic.co.id"
+                                   class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 placeholder-zinc-400 shadow-xs outline-none transition duration-150 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/15">
                         </div>
 
                         <!-- Password Field with Toggle -->
                         <div>
-                            <label for="password" class="block text-xs font-semibold text-zinc-700 mb-1.5">
-                                Password
+                            <label for="password" class="mb-1.5 block text-xs font-semibold text-zinc-800">
+                                Kata Sandi
                             </label>
                             <div class="relative">
-                                <input type="password" 
-                                       name="password" 
-                                       id="password" 
+                                <input type="password"
+                                       name="password"
+                                       id="password"
+                                       autocomplete="current-password"
                                        required
-                                       placeholder="Masukkan password Anda"
-                                       class="w-full pl-4 pr-11 py-3 rounded-xl bg-white/70 border border-white/80 focus:bg-white focus:border-zinc-500 focus:ring-2 focus:ring-zinc-400/20 text-sm text-zinc-900 placeholder-zinc-400 outline-none transition duration-150 shadow-sm">
-                                
-                                <button type="button" 
-                                        id="togglePasswordBtn" 
-                                        class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-800 transition p-1.5"
-                                        aria-label="Tampilkan password">
+                                       placeholder="Masukkan kata sandi Anda"
+                                       class="w-full rounded-xl border border-zinc-300 bg-white py-3 pl-4 pr-11 text-sm text-zinc-900 placeholder-zinc-400 shadow-xs outline-none transition duration-150 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/15">
+
+                                <button type="button"
+                                        id="togglePasswordBtn"
+                                        class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-zinc-500 transition hover:text-zinc-900"
+                                        aria-label="Tampilkan kata sandi">
                                     <i class="fa-regular fa-eye text-sm" id="togglePasswordIcon"></i>
                                 </button>
                             </div>
                         </div>
 
                         <!-- Checkbox Remember -->
-                        <div class="flex items-center text-xs pt-1 pb-1">
-                            <label class="inline-flex items-center gap-2 cursor-pointer text-zinc-600 select-none">
-                                <input type="checkbox" 
-                                       name="remember" 
-                                       id="remember" 
-                                       value="1" 
+                        <div class="flex items-center pb-1 pt-1 text-xs">
+                            <label class="inline-flex cursor-pointer select-none items-center gap-2 text-zinc-700">
+                                <input type="checkbox"
+                                       name="remember"
+                                       id="remember"
+                                       value="1"
                                        class="rounded border-zinc-400 text-zinc-900 focus:ring-zinc-600">
-                                <span class="font-normal text-xs text-zinc-600">Ingat saya di perangkat ini</span>
+                                <span class="text-xs font-medium text-zinc-700">Ingat saya di perangkat ini</span>
                             </label>
                         </div>
 
-                        <!-- Submit Button (Di tengah, lebar, rapi) -->
-                        <div class="pt-3">
+                        <!-- Submit Button -->
+                        <div class="pt-2">
                             <button type="submit"
-                                    class="w-full py-3.5 px-6 rounded-xl bg-[#0f172a] hover:bg-black text-white font-semibold text-sm transition-all duration-200 shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center tracking-wide">
-                                Login
+                                    class="flex w-full items-center justify-center rounded-xl bg-zinc-950 px-6 py-3.5 text-sm font-semibold tracking-wide text-white shadow-sm transition-all duration-200 hover:bg-zinc-800 active:scale-[0.99]">
+                                Masuk ke Panel Admin
                             </button>
                         </div>
                     </form>

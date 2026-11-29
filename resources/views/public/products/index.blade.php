@@ -32,7 +32,7 @@
 
             <form method="GET" action="{{ route('products.index') }}" class="series-search-box">
                 @if ($selectedSeries)
-                    <input type="hidden" name="series" value="{{ $selectedSeries }}">
+                    <input type="hidden" name="seri" value="{{ $selectedSeries }}">
                 @endif
                 <div class="search-input-wrapper">
                     <i class="fas fa-search search-lens"></i>
@@ -40,7 +40,7 @@
                            placeholder="Cari model mesin atau fungsi..."
                            class="search-input-field">
                     @if ($keyword)
-                        <a href="{{ route('products.index', $selectedSeries ? ['series' => $selectedSeries] : []) }}" class="search-clear-btn" title="Hapus filter">
+                        <a href="{{ route('products.index', $selectedSeries ? ['seri' => $selectedSeries] : []) }}" class="search-clear-btn" title="Hapus filter">
                             <i class="fas fa-times"></i>
                         </a>
                     @endif
@@ -88,15 +88,6 @@
                             Mesin pengolahan kakao terintegrasi dari tahap fermentasi, pengeringan, roasting, hingga grinding.
                             Dirancang untuk menghasilkan cocoa mass, cocoa butter, dan cocoa powder berkualitas ekspor dengan efisiensi energi tinggi.
                         </p>
-
-                        @if ($cocoaCategories->isNotEmpty())
-                            <div class="series-cat-badges">
-                                <span class="cat-label">Jenis Mesin:</span>
-                                @foreach ($cocoaCategories as $cat)
-                                    <span class="cat-chip">{{ $cat->name }} ({{ $cat->machines_count }})</span>
-                                @endforeach
-                            </div>
-                        @endif
                     </div>
 
                     <div class="product-machine">
@@ -111,57 +102,64 @@
                     @foreach ($cocoaMachines as $index => $machine)
                         <div class="accordion-item {{ $index === 0 ? 'open' : '' }}" id="machine-{{ $machine->slug }}">
                             <div class="accordion-header" onclick="toggleAccordion(this)">
-                                <div class="acc-left">
-                                    <div class="acc-icon-num">{{ sprintf('%02d', $index + 1) }}</div>
-                                    <div class="acc-title-group">
-                                        <div class="acc-main-title">{{ $machine->name }}</div>
+                                <div class="acc-left min-w-0">
+                                    <div class="acc-icon-num shrink-0">{{ sprintf('%02d', $index + 1) }}</div>
+                                    <div class="acc-title-group min-w-0">
+                                        <div class="acc-main-title break-words">{{ $machine->name }}</div>
                                         <div class="acc-badges">
                                             @if ($machine->model_code)
                                                 <span class="acc-badge-code">{{ $machine->model_code }}</span>
                                             @endif
-                                            @if ($machine->category)
-                                                <span class="acc-badge-cat">{{ $machine->category->name }}</span>
+                                            <span class="acc-badge-cat">MD-Cocoa Series</span>
+                                            @if ($machine->price && (float) $machine->price > 0)
+                                                <span class="acc-badge-cat font-bold">{{ \App\Support\InputSanitizer::formatRupiah($machine->price) }}</span>
                                             @endif
                                         </div>
                                     </div>
                                 </div>
-                                <div class="acc-chevron"><i class="fas fa-chevron-down"></i></div>
+                                <div class="acc-chevron shrink-0"><i class="fas fa-chevron-down"></i></div>
                             </div>
                             <div class="accordion-body">
                                 <div class="accordion-content">
-                                    <div class="accordion-info-col">
-                                        <p class="acc-function-desc">
+                                    <div class="accordion-info-col min-w-0">
+                                        <p class="acc-function-desc break-words">
                                             {{ $machine->function ?: ($machine->short_description ?: \Illuminate\Support\Str::limit(strip_tags((string) $machine->description), 200)) }}
                                         </p>
 
-                                        @if ($machine->capacity || $machine->power || $machine->dimension || $machine->weight)
-                                            <div class="acc-specs-card">
-                                                @if ($machine->capacity)
-                                                    <div class="spec-cell">
-                                                        <span class="spec-label"><i class="fas fa-tachometer-alt"></i> Kapasitas</span>
-                                                        <span class="spec-val">{{ $machine->capacity }}</span>
-                                                    </div>
-                                                @endif
-                                                @if ($machine->power)
-                                                    <div class="spec-cell">
-                                                        <span class="spec-label"><i class="fas fa-bolt"></i> Daya Listrik</span>
-                                                        <span class="spec-val">{{ $machine->power }}</span>
-                                                    </div>
-                                                @endif
-                                                @if ($machine->dimension)
-                                                    <div class="spec-cell">
-                                                        <span class="spec-label"><i class="fas fa-ruler-combined"></i> Dimensi</span>
-                                                        <span class="spec-val">{{ $machine->dimension }}</span>
-                                                    </div>
-                                                @endif
-                                                @if ($machine->weight)
-                                                    <div class="spec-cell">
-                                                        <span class="spec-label"><i class="fas fa-weight-hanging"></i> Berat</span>
-                                                        <span class="spec-val">{{ $machine->weight }}</span>
-                                                    </div>
-                                                @endif
+                                        <div class="acc-specs-card">
+                                            @if ($machine->capacity)
+                                                <div class="spec-cell min-w-0">
+                                                    <span class="spec-label"><i class="fas fa-tachometer-alt"></i> Kapasitas Produksi</span>
+                                                    <span class="spec-val break-words">{{ $machine->capacity }}</span>
+                                                </div>
+                                            @endif
+                                            @if ($machine->displayPower())
+                                                <div class="spec-cell min-w-0">
+                                                    <span class="spec-label"><i class="fas fa-bolt"></i> Daya Penggerak / Listrik</span>
+                                                    <span class="spec-val break-words">{{ $machine->displayPower() }}</span>
+                                                </div>
+                                            @endif
+                                            @if ($machine->displayDimension())
+                                                <div class="spec-cell min-w-0">
+                                                    <span class="spec-label"><i class="fas fa-ruler-combined"></i> Dimensi Mesin</span>
+                                                    <span class="spec-val break-words">{{ $machine->displayDimension() }}</span>
+                                                </div>
+                                            @endif
+                                            @if ($machine->displayWeight())
+                                                <div class="spec-cell min-w-0">
+                                                    <span class="spec-label"><i class="fas fa-weight-hanging"></i> Bobot Mesin</span>
+                                                    <span class="spec-val break-words">{{ $machine->displayWeight() }}</span>
+                                                </div>
+                                            @endif
+                                            <div class="spec-cell min-w-0">
+                                                <span class="spec-label"><i class="fas fa-shield-halved"></i> Material Kontak Produk</span>
+                                                <span class="spec-val break-words">{{ $machine->material ?: 'Stainless Steel SUS 304 Food Grade' }}</span>
                                             </div>
-                                        @endif
+                                            <div class="spec-cell min-w-0">
+                                                <span class="spec-label"><i class="fas fa-tag"></i> Harga Mesin</span>
+                                                <span class="spec-val break-words">{{ ($machine->price && (float) $machine->price > 0) ? \App\Support\InputSanitizer::formatRupiah($machine->price) : 'Made-to-Order' }}</span>
+                                            </div>
+                                        </div>
 
                                         <div class="acc-cta-row">
                                             <a href="{{ route('products.show', $machine) }}" class="btn-acc-detail">
@@ -207,15 +205,6 @@
                             Mesin pengolahan kopi komprehensif dari green bean cleaning, roasting, grinding, hingga packaging.
                             Teknologi roasting profile yang dapat diprogram untuk menghasilkan berbagai karakter rasa kopi specialty.
                         </p>
-
-                        @if ($coffeeCategories->isNotEmpty())
-                            <div class="series-cat-badges">
-                                <span class="cat-label">Jenis Mesin:</span>
-                                @foreach ($coffeeCategories as $cat)
-                                    <span class="cat-chip coffee">{{ $cat->name }} ({{ $cat->machines_count }})</span>
-                                @endforeach
-                            </div>
-                        @endif
                     </div>
 
                     <div class="product-machine">
@@ -230,57 +219,64 @@
                     @foreach ($coffeeMachines as $index => $machine)
                         <div class="accordion-item {{ $index === 0 ? 'open' : '' }}" id="machine-{{ $machine->slug }}">
                             <div class="accordion-header" onclick="toggleAccordion(this)">
-                                <div class="acc-left">
-                                    <div class="acc-icon-num coffee">{{ sprintf('%02d', $index + 1) }}</div>
-                                    <div class="acc-title-group">
-                                        <div class="acc-main-title">{{ $machine->name }}</div>
+                                <div class="acc-left min-w-0">
+                                    <div class="acc-icon-num coffee shrink-0">{{ sprintf('%02d', $index + 1) }}</div>
+                                    <div class="acc-title-group min-w-0">
+                                        <div class="acc-main-title break-words">{{ $machine->name }}</div>
                                         <div class="acc-badges">
                                             @if ($machine->model_code)
                                                 <span class="acc-badge-code coffee">{{ $machine->model_code }}</span>
                                             @endif
-                                            @if ($machine->category)
-                                                <span class="acc-badge-cat">{{ $machine->category->name }}</span>
+                                            <span class="acc-badge-cat">MD-Coffee Series</span>
+                                            @if ($machine->price && (float) $machine->price > 0)
+                                                <span class="acc-badge-cat font-bold">{{ \App\Support\InputSanitizer::formatRupiah($machine->price) }}</span>
                                             @endif
                                         </div>
                                     </div>
                                 </div>
-                                <div class="acc-chevron coffee"><i class="fas fa-chevron-down"></i></div>
+                                <div class="acc-chevron coffee shrink-0"><i class="fas fa-chevron-down"></i></div>
                             </div>
                             <div class="accordion-body">
                                 <div class="accordion-content">
-                                    <div class="accordion-info-col">
-                                        <p class="acc-function-desc">
+                                    <div class="accordion-info-col min-w-0">
+                                        <p class="acc-function-desc break-words">
                                             {{ $machine->function ?: ($machine->short_description ?: \Illuminate\Support\Str::limit(strip_tags((string) $machine->description), 200)) }}
                                         </p>
 
-                                        @if ($machine->capacity || $machine->power || $machine->dimension || $machine->weight)
-                                            <div class="acc-specs-card">
-                                                @if ($machine->capacity)
-                                                    <div class="spec-cell">
-                                                        <span class="spec-label"><i class="fas fa-tachometer-alt"></i> Kapasitas</span>
-                                                        <span class="spec-val">{{ $machine->capacity }}</span>
-                                                    </div>
-                                                @endif
-                                                @if ($machine->power)
-                                                    <div class="spec-cell">
-                                                        <span class="spec-label"><i class="fas fa-bolt"></i> Daya Listrik</span>
-                                                        <span class="spec-val">{{ $machine->power }}</span>
-                                                    </div>
-                                                @endif
-                                                @if ($machine->dimension)
-                                                    <div class="spec-cell">
-                                                        <span class="spec-label"><i class="fas fa-ruler-combined"></i> Dimensi</span>
-                                                        <span class="spec-val">{{ $machine->dimension }}</span>
-                                                    </div>
-                                                @endif
-                                                @if ($machine->weight)
-                                                    <div class="spec-cell">
-                                                        <span class="spec-label"><i class="fas fa-weight-hanging"></i> Berat</span>
-                                                        <span class="spec-val">{{ $machine->weight }}</span>
-                                                    </div>
-                                                @endif
+                                        <div class="acc-specs-card">
+                                            @if ($machine->capacity)
+                                                <div class="spec-cell min-w-0">
+                                                    <span class="spec-label"><i class="fas fa-tachometer-alt"></i> Kapasitas Produksi</span>
+                                                    <span class="spec-val break-words">{{ $machine->capacity }}</span>
+                                                </div>
+                                            @endif
+                                            @if ($machine->displayPower())
+                                                <div class="spec-cell min-w-0">
+                                                    <span class="spec-label"><i class="fas fa-bolt"></i> Daya Penggerak / Listrik</span>
+                                                    <span class="spec-val break-words">{{ $machine->displayPower() }}</span>
+                                                </div>
+                                            @endif
+                                            @if ($machine->displayDimension())
+                                                <div class="spec-cell min-w-0">
+                                                    <span class="spec-label"><i class="fas fa-ruler-combined"></i> Dimensi Mesin</span>
+                                                    <span class="spec-val break-words">{{ $machine->displayDimension() }}</span>
+                                                </div>
+                                            @endif
+                                            @if ($machine->displayWeight())
+                                                <div class="spec-cell min-w-0">
+                                                    <span class="spec-label"><i class="fas fa-weight-hanging"></i> Bobot Mesin</span>
+                                                    <span class="spec-val break-words">{{ $machine->displayWeight() }}</span>
+                                                </div>
+                                            @endif
+                                            <div class="spec-cell min-w-0">
+                                                <span class="spec-label"><i class="fas fa-shield-halved"></i> Material Kontak Produk</span>
+                                                <span class="spec-val break-words">{{ $machine->material ?: 'Stainless Steel SUS 304 Food Grade' }}</span>
                                             </div>
-                                        @endif
+                                            <div class="spec-cell min-w-0">
+                                                <span class="spec-label"><i class="fas fa-tag"></i> Harga Mesin</span>
+                                                <span class="spec-val break-words">{{ ($machine->price && (float) $machine->price > 0) ? \App\Support\InputSanitizer::formatRupiah($machine->price) : 'Made-to-Order' }}</span>
+                                            </div>
+                                        </div>
 
                                         <div class="acc-cta-row">
                                             <a href="{{ route('products.show', $machine) }}" class="btn-acc-detail coffee">

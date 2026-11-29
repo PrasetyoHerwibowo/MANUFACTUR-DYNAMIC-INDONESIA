@@ -44,27 +44,28 @@ class ServiceBookingController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        // Hitung statistik booking servis dengan cache efisien
-        $stats = Cache::remember('admin_services_stats', 60, function () {
-            $counts = ServiceBooking::query()
-                ->selectRaw("COUNT(*) as total,
-                    COUNT(CASE WHEN status IN ('pending', 'menunggu_verifikasi') THEN 1 END) as menunggu,
-                    COUNT(CASE WHEN status IN ('confirmed', 'dijadwalkan', 'teknisi_otw', 'dalam_pengerjaan') THEN 1 END) as berjalan,
-                    COUNT(CASE WHEN status = 'selesai' THEN 1 END) as selesai")
-                ->first();
+        // Hitung statistik booking servis secara live agar real-time
+        $counts = ServiceBooking::query()
+            ->selectRaw("COUNT(*) as total,
+                COUNT(CASE WHEN status IN ('pending', 'menunggu_verifikasi') THEN 1 END) as menunggu,
+                COUNT(CASE WHEN status IN ('confirmed', 'dijadwalkan', 'teknisi_otw', 'dalam_pengerjaan') THEN 1 END) as berjalan,
+                COUNT(CASE WHEN status = 'selesai' THEN 1 END) as selesai")
+            ->first();
 
-            return [
-                'total' => (int) ($counts->total ?? 0),
-                'menunggu' => (int) ($counts->menunggu ?? 0),
-                'berjalan' => (int) ($counts->berjalan ?? 0),
-                'selesai' => (int) ($counts->selesai ?? 0),
-            ];
-        });
+        $stats = [
+            'total' => (int) ($counts->total ?? 0),
+            'menunggu' => (int) ($counts->menunggu ?? 0),
+            'berjalan' => (int) ($counts->berjalan ?? 0),
+            'selesai' => (int) ($counts->selesai ?? 0),
+        ];
+
+        $schedules = ServiceSchedule::getUpcomingSchedule(14);
 
         return view('admin.services.index', [
             'bookings' => $bookings,
             'stats' => $stats,
             'statusLabels' => ServiceBooking::statusLabels(),
+            'schedules' => $schedules,
         ]);
     }
 
@@ -209,44 +210,52 @@ class ServiceBookingController extends Controller
         $validated = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
             'is_available' => ['required'],
-            'technician_standby_count' => ['required', 'integer', 'min:0', 'max:20'],
-            'max_quota' => ['required', 'integer', 'min:0', 'max:50'],
-            'notes' => ['nullable', 'string', 'max:255'],
+            'technician_standby_count' => ['required', 'integer', 'min:0', 'max:10'],
+            'max_quota' => ['required', 'integer', 'min:0', 'max:3'],
+            'notes' => ['nullable', 'string', 'max:255', 'regex:' . \App\Support\InputSanitizer::STRICT_TEXT_REGEX],
+        ], [
+            'max_quota.max' => 'Kuota booking servis maksimal 3 servis per hari sesuai aturan operasional.',
+            'notes.regex' => 'Catatan jadwal hanya boleh berisi huruf, angka, dan tanda baca standar.',
         ]);
 
         try {
+            $isAvailable = filter_var($validated['is_available'], FILTER_VALIDATE_BOOLEAN);
+            $maxQuota = $isAvailable ? min(3, max(1, (int) $validated['max_quota'])) : 0;
+            $techCount = $isAvailable ? max(1, (int) $validated['technician_standby_count']) : 0;
+
             ServiceSchedule::updateOrCreate(
                 ['date' => $validated['date']],
                 [
-                    'is_available' => filter_var($validated['is_available'], FILTER_VALIDATE_BOOLEAN),
-                    'technician_standby_count' => (int) $validated['technician_standby_count'],
-                    'max_quota' => (int) $validated['max_quota'],
-                    'notes' => $validated['notes'] ?? null,
+                    'is_available' => $isAvailable,
+                    'technician_standby_count' => $techCount,
+                    'max_quota' => $maxQuota,
+                    'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
                 ]
             );
 
             Cache::forget('api_available_service_dates');
             Cache::forget('api_available_service_dates_21');
+            Cache::forget('api_available_service_dates_30');
 
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Jadwal servis tanggal ' . $validated['date'] . ' berhasil disimpan.',
+                    'message' => 'Jadwal servis tanggal ' . $validated['date'] . ' berhasil diperbarui dan langsung sinkron ke aplikasi mobile.',
                 ]);
             }
 
-            return back()->with('status', 'Jadwal tanggal ' . $validated['date'] . ' dan teknisi standby berhasil diperbarui.');
+            return back()->with('status', 'Jadwal servis tanggal ' . $validated['date'] . ' berhasil diperbarui dan langsung sinkron ke aplikasi mobile.');
         } catch (Throwable $e) {
             Log::error('ServiceBookingController@updateSchedule error: ' . $e->getMessage());
 
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal memperbarui jadwal: ' . $e->getMessage(),
+                    'message' => 'Gagal memperbarui jadwal servis.',
                 ], 500);
             }
 
-            return back()->with('error', 'Gagal memperbarui jadwal servis: ' . $e->getMessage());
+            return back()->with('error', 'Gagal memperbarui jadwal servis.');
         }
     }
 
