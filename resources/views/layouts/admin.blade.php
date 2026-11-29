@@ -43,19 +43,32 @@
     ];
 
     $currentUser = auth()->user();
-    $pendingPayments = \Illuminate\Support\Facades\Cache::remember('admin_pending_payments_count', 60, fn () => \App\Models\Payment::query()->pending()->count());
-    $pendingCustomOrders = \Illuminate\Support\Facades\Cache::remember('admin_pending_custom_orders_count', 60, fn () => \App\Models\CustomOrder::where('status', \App\Models\CustomOrder::STATUS_PENDING)->count());
-    $pendingServices = \Illuminate\Support\Facades\Cache::remember('admin_pending_services_count', 60, fn () => \App\Models\ServiceBooking::whereIn('status', [\App\Models\ServiceBooking::STATUS_PENDING, \App\Models\ServiceBooking::STATUS_MENUNGGU])->count());
-    $pendingWarranties = \Illuminate\Support\Facades\Cache::remember('admin_pending_warranties_count', 60, fn () => \App\Models\WarrantyClaim::where('status', \App\Models\WarrantyClaim::STATUS_DALAM_PENINJAUAN)->count());
+    $sidebarBadges = \Illuminate\Support\Facades\Cache::remember('admin_sidebar_badges_v1', 30, function () {
+        $row = \Illuminate\Support\Facades\DB::selectOne(
+            "SELECT
+                (SELECT COUNT(*) FROM payments WHERE status = ?) AS payments,
+                (SELECT COUNT(*) FROM custom_orders WHERE status = ?) AS custom_orders,
+                (SELECT COUNT(*) FROM service_bookings WHERE status IN (?, ?)) AS services,
+                (SELECT COUNT(*) FROM warranty_claims WHERE status = ?) AS warranties",
+            [
+                \App\Models\Payment::STATUS_MENUNGGU,
+                \App\Models\CustomOrder::STATUS_PENDING,
+                \App\Models\ServiceBooking::STATUS_PENDING,
+                \App\Models\ServiceBooking::STATUS_MENUNGGU,
+                \App\Models\WarrantyClaim::STATUS_DALAM_PENINJAUAN,
+            ]
+        );
+
+        return [
+            'payments' => (int) ($row->payments ?? 0),
+            'custom_orders' => (int) ($row->custom_orders ?? 0),
+            'services' => (int) ($row->services ?? 0),
+            'warranties' => (int) ($row->warranties ?? 0),
+        ];
+    });
 
     /** Jumlah notifikasi pada sebuah item menu. */
-    $badgeCount = fn (array $item): int => match ($item['badge'] ?? null) {
-        'payments' => $pendingPayments,
-        'custom_orders' => $pendingCustomOrders,
-        'services' => $pendingServices,
-        'warranties' => $pendingWarranties,
-        default => 0,
-    };
+    $badgeCount = fn (array $item): int => $sidebarBadges[$item['badge'] ?? ''] ?? 0;
 @endphp
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
@@ -386,9 +399,9 @@
             }
         }
 
-        // Jalankan cek awal & polling setiap 5 detik saat tab aktif
+        // Jalankan cek awal & polling setiap 8 detik saat tab aktif (hemat beban DB & tetap real-time)
         pollRealtime();
-        setInterval(pollRealtime, 5000);
+        setInterval(pollRealtime, 8000);
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') pollRealtime();
         });

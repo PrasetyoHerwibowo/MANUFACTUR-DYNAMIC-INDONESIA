@@ -48,6 +48,8 @@ class AccountController extends Controller
 
             $oldAvatar = $user->avatar;
             $user->update($validated);
+            \Illuminate\Support\Facades\Cache::forget('api_company_info_v1');
+            \Illuminate\Support\Facades\Cache::forget('company_admin_phone_v1');
 
             if ($uploadedAvatar && $oldAvatar && $oldAvatar !== $uploadedAvatar) {
                 ImageUploader::delete($oldAvatar);

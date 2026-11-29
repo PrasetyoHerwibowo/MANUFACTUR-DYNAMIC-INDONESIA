@@ -71,4 +71,10 @@ class InputSanitizer
         $numeric = is_numeric($amount) ? (float) $amount : 0.0;
         return 'Rp' . number_format($numeric, 0, ',', '.');
     }
+
+    /** Operator LIKE yang kompatibel untuk PostgreSQL (ilike) maupun MySQL/SQLite (like). */
+    public static function likeOperator(): string
+    {
+        return \Illuminate\Support\Facades\DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+    }
 }

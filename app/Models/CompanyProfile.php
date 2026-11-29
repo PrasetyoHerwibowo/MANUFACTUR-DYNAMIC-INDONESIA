@@ -51,13 +51,24 @@ class CompanyProfile extends Model
         'city' => self::DEFAULT_CITY,
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            \Illuminate\Support\Facades\Cache::forget('api_company_info_v1');
+            \Illuminate\Support\Facades\Cache::forget('company_admin_phone_v1');
+            \App\Support\Site::flushPublicCache();
+        });
+    }
+
     public function getPhoneAttribute(?string $value): ?string
     {
-        $adminPhone = \App\Models\User::query()
-            ->where('role', \App\Models\User::ROLE_ADMIN)
-            ->whereNotNull('phone')
-            ->where('phone', '!=', '')
-            ->value('phone');
+        $adminPhone = \Illuminate\Support\Facades\Cache::remember('company_admin_phone_v1', 600, function () {
+            return \App\Models\User::query()
+                ->where('role', \App\Models\User::ROLE_ADMIN)
+                ->whereNotNull('phone')
+                ->where('phone', '!=', '')
+                ->value('phone') ?? '';
+        });
 
         if (filled($adminPhone)) {
             return $adminPhone;
@@ -67,7 +78,7 @@ class CompanyProfile extends Model
             return $value;
         }
 
-        return \App\Models\User::query()->whereNotNull('phone')->value('phone');
+        return null;
     }
 
     public function getWhatsappAttribute(?string $value): ?string

@@ -51,7 +51,8 @@ class OrderApiController extends Controller
 
         $company = $request->input('company_name') ?? $request->input('company') ?? $request->query('company');
         if (filled($company)) {
-            $customer = Customer::where('company', 'ilike', '%' . trim($company) . '%')->first();
+            $like = \App\Support\InputSanitizer::likeOperator();
+            $customer = Customer::where('company', $like, '%' . trim($company) . '%')->first();
             if ($customer) {
                 return $customer;
             }
@@ -211,7 +212,7 @@ class OrderApiController extends Controller
             // 5. Cari berdasarkan potongan nama (Partial Match)
             if (!$machine && filled($rawMachineName)) {
                 $machine = Machine::with('category')
-                    ->where('name', 'ilike', '%' . trim($rawMachineName) . '%')
+                    ->where('name', \App\Support\InputSanitizer::likeOperator(), '%' . trim($rawMachineName) . '%')
                     ->first();
             }
 
@@ -219,7 +220,7 @@ class OrderApiController extends Controller
             // Daftarkan record Machine baru secara otomatis & dinamis
             if (!$machine) {
                 $catName = $request->input('category') ?? 'Mesin Industri';
-                $category = Category::where('name', 'ilike', '%' . $catName . '%')->first() ?: Category::first();
+                $category = Category::where('name', \App\Support\InputSanitizer::likeOperator(), '%' . $catName . '%')->first() ?: Category::first();
 
                 $cleanName = trim($rawMachineName ?: 'Mesin Industri Manufaktur');
                 $cleanModel = trim($rawModelCode ?: ('MDI-' . strtoupper(Str::limit(Str::slug($cleanName, ''), 8, ''))));
@@ -265,7 +266,7 @@ class OrderApiController extends Controller
                 $customer = Customer::where('phone', $phone)->first();
             }
             if (!$customer && filled($companyName)) {
-                $customer = Customer::where('company', 'ilike', '%' . $companyName . '%')->first();
+                $customer = Customer::where('company', \App\Support\InputSanitizer::likeOperator(), '%' . $companyName . '%')->first();
             }
 
             if (!$customer) {

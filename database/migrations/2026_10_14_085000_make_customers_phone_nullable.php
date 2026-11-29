@@ -16,6 +16,13 @@ return new class extends Migration
             DB::statement('ALTER TABLE customers ALTER COLUMN phone DROP NOT NULL');
             DB::statement('ALTER TABLE customers DROP CONSTRAINT IF EXISTS customers_phone_unique');
             DB::statement("UPDATE customers SET phone = NULL WHERE phone = '-'");
+        } elseif (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $indexes = DB::select("SHOW INDEX FROM customers WHERE Key_name = 'customers_phone_unique'");
+            if (! empty($indexes)) {
+                DB::statement('ALTER TABLE customers DROP INDEX customers_phone_unique');
+            }
+            DB::statement('ALTER TABLE customers MODIFY phone VARCHAR(50) NULL');
+            DB::statement("UPDATE customers SET phone = NULL WHERE phone = '-'");
         }
     }
 

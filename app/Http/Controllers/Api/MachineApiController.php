@@ -18,63 +18,73 @@ class MachineApiController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $query = Machine::query()
-                ->with(['category', 'images'])
-                ->where('is_active', true);
+            $isDefaultCatalog = ! $request->filled('category_id') && ! $request->filled('search');
 
-            if ($request->filled('category_id')) {
-                $query->where('category_id', $request->input('category_id'));
-            }
+            $buildList = function () use ($request) {
+                $query = Machine::query()
+                    ->with(['category', 'images'])
+                    ->where('is_active', true);
 
-            if ($request->filled('search')) {
-                $search = $request->input('search');
-                $query->where(function ($q) use ($search) {
-                    $q->where('name', 'ilike', "%{$search}%")
-                      ->orWhere('model_code', 'ilike', "%{$search}%")
-                      ->orWhere('function', 'ilike', "%{$search}%")
-                      ->orWhere('description', 'ilike', "%{$search}%");
-                });
-            }
+                if ($request->filled('category_id')) {
+                    $query->where('category_id', $request->input('category_id'));
+                }
 
-            $machines = $query->latest('id')->get()->map(function ($m) {
-                $categoryName = $m->category?->name ?? 'MD-Coffee Series';
-                $haystack = strtolower($m->name . ' ' . $categoryName);
-                $isKakao = $m->series === 'cocoa'
-                    || $m->category?->series === 'cocoa'
-                    || str_contains($haystack, 'cocoa')
-                    || str_contains($haystack, 'kakao')
-                    || str_contains($haystack, 'cokelat');
-                $isHulu = str_contains(strtolower($m->name . ' ' . $m->function), 'pulper')
-                    || str_contains(strtolower($m->name . ' ' . $m->function), 'huller')
-                    || str_contains(strtolower($m->name . ' ' . $m->function), 'fermentasi')
-                    || str_contains(strtolower($m->name . ' ' . $m->function), 'pengering');
+                if ($request->filled('search')) {
+                    $search = $request->input('search');
+                    $like = \App\Support\InputSanitizer::likeOperator();
+                    $query->where(function ($q) use ($search, $like) {
+                        $q->where('name', $like, "%{$search}%")
+                          ->orWhere('model_code', $like, "%{$search}%")
+                          ->orWhere('function', $like, "%{$search}%")
+                          ->orWhere('description', $like, "%{$search}%");
+                    });
+                }
 
-                return [
-                    'id' => $m->id,
-                    'name' => $m->name,
-                    'slug' => $m->slug,
-                    'model_code' => $m->model_code,
-                    'category' => $categoryName,
-                    'category_id' => $m->category_id,
-                    'series' => $m->series ?? ($isKakao ? 'cocoa' : 'coffee'),
-                    'commodity' => $isKakao ? 'Kakao' : 'Kopi',
-                    'process_stage' => $isHulu ? 'Hulu' : 'Hilir',
-                    'price' => (float) ($m->price > 0 ? $m->price : 25000000),
-                    'formatted_price' => \App\Support\InputSanitizer::formatRupiah($m->price > 0 ? $m->price : 25000000),
-                    'function' => $m->function,
-                    'description' => $m->description,
-                    'capacity' => $m->capacity,
-                    'power' => $m->displayPower(),
-                    'dimension' => $m->displayDimension(),
-                    'weight' => $m->displayWeight(),
-                    'material' => $m->material,
-                    'specifications' => $m->specifications,
-                    'image_url' => $this->resolveMachineImage($m),
-                    'images' => $m->images->map(fn($img) => $img->imageUrl())->toArray(),
-                    'rating' => 4.9,
-                    'is_ready_stock' => true,
-                ];
-            })->toArray();
+                return $query->latest('id')->get()->map(function ($m) {
+                    $categoryName = $m->category?->name ?? 'MD-Coffee Series';
+                    $haystack = strtolower($m->name . ' ' . $categoryName);
+                    $isKakao = $m->series === 'cocoa'
+                        || $m->category?->series === 'cocoa'
+                        || str_contains($haystack, 'cocoa')
+                        || str_contains($haystack, 'kakao')
+                        || str_contains($haystack, 'cokelat');
+                    $isHulu = str_contains(strtolower($m->name . ' ' . $m->function), 'pulper')
+                        || str_contains(strtolower($m->name . ' ' . $m->function), 'huller')
+                        || str_contains(strtolower($m->name . ' ' . $m->function), 'fermentasi')
+                        || str_contains(strtolower($m->name . ' ' . $m->function), 'pengering');
+
+                    return [
+                        'id' => $m->id,
+                        'name' => $m->name,
+                        'slug' => $m->slug,
+                        'model_code' => $m->model_code,
+                        'category' => $categoryName,
+                        'category_id' => $m->category_id,
+                        'series' => $m->series ?? ($isKakao ? 'cocoa' : 'coffee'),
+                        'commodity' => $isKakao ? 'Kakao' : 'Kopi',
+                        'process_stage' => $isHulu ? 'Hulu' : 'Hilir',
+                        'price' => (float) ($m->price > 0 ? $m->price : 25000000),
+                        'formatted_price' => \App\Support\InputSanitizer::formatRupiah($m->price > 0 ? $m->price : 25000000),
+                        'function' => $m->function,
+                        'description' => $m->description,
+                        'capacity' => $m->capacity,
+                        'power' => $m->displayPower(),
+                        'dimension' => $m->displayDimension(),
+                        'weight' => $m->displayWeight(),
+                        'material' => $m->material,
+                        'specifications' => $m->specifications,
+                        'image_url' => $this->resolveMachineImage($m),
+                        'images' => $m->images->map(fn($img) => $img->imageUrl())->toArray(),
+                        'rating' => 4.9,
+                        'is_ready_stock' => true,
+                    ];
+                })->toArray();
+            };
+
+            // Cache file 5 menit khusus katalog default — otomatis dihapus saat Machine saved/deleted
+            $machines = $isDefaultCatalog
+                ? \Illuminate\Support\Facades\Cache::remember('api_machines_default_v1', 300, $buildList)
+                : $buildList();
 
             return response()->json([
                 'success' => true,

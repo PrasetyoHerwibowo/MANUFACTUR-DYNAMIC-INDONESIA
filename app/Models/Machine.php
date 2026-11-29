@@ -68,16 +68,18 @@ class Machine extends Model
         static::saved(function (Machine $machine): void {
             \Illuminate\Support\Facades\Cache::forget("machine_model_slug_{$machine->slug}");
             \Illuminate\Support\Facades\Cache::forget("machine_related_{$machine->id}");
-            \Illuminate\Support\Facades\Cache::forget("api_machines_all");
-            \Illuminate\Support\Facades\Cache::increment('api_machines_version');
+            \Illuminate\Support\Facades\Cache::forget('api_machines_all');
+            \Illuminate\Support\Facades\Cache::forget('api_machines_default_v1');
+            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_category_chart');
             \App\Support\Site::flushPublicCache();
         });
 
         static::deleted(function (Machine $machine): void {
             \Illuminate\Support\Facades\Cache::forget("machine_model_slug_{$machine->slug}");
             \Illuminate\Support\Facades\Cache::forget("machine_related_{$machine->id}");
-            \Illuminate\Support\Facades\Cache::forget("api_machines_all");
-            \Illuminate\Support\Facades\Cache::increment('api_machines_version');
+            \Illuminate\Support\Facades\Cache::forget('api_machines_all');
+            \Illuminate\Support\Facades\Cache::forget('api_machines_default_v1');
+            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_category_chart');
             \App\Support\Site::flushPublicCache();
         });
     }

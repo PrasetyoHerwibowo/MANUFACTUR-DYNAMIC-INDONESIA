@@ -28,14 +28,22 @@ class ServiceSchedule extends Model
         'max_quota' => 'integer',
     ];
 
+    public static function clearScheduleCache(): void
+    {
+        Cache::forget('api_available_service_dates');
+        foreach ([7, 14, 21, 30, 60] as $d) {
+            Cache::forget("api_available_service_dates_{$d}");
+        }
+    }
+
     protected static function booted(): void
     {
         static::saved(function () {
-            Cache::forget('api_available_service_dates');
+            self::clearScheduleCache();
         });
 
         static::deleted(function () {
-            Cache::forget('api_available_service_dates');
+            self::clearScheduleCache();
         });
     }
 

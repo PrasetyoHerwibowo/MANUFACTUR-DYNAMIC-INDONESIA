@@ -54,6 +54,8 @@ class ServiceBooking extends Model
         static::saved(function (ServiceBooking $booking) {
             Cache::forget('admin_pending_services_count');
             Cache::forget('admin_services_stats');
+            Cache::forget('admin_sidebar_badges_v1');
+            ServiceSchedule::clearScheduleCache();
             if ($booking->user_id) {
                 Cache::forget("api_service_bookings_user_{$booking->user_id}");
             }
@@ -62,6 +64,8 @@ class ServiceBooking extends Model
         static::deleted(function (ServiceBooking $booking) {
             Cache::forget('admin_pending_services_count');
             Cache::forget('admin_services_stats');
+            Cache::forget('admin_sidebar_badges_v1');
+            ServiceSchedule::clearScheduleCache();
             if ($booking->user_id) {
                 Cache::forget("api_service_bookings_user_{$booking->user_id}");
             }

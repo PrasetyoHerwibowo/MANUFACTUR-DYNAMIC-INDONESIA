@@ -34,7 +34,9 @@ class ServiceApiController extends Controller
                 $days = 60;
             }
 
-            $schedules = ServiceSchedule::getUpcomingSchedule($days);
+            $schedules = Cache::remember("api_available_service_dates_{$days}", 60, function () use ($days) {
+                return ServiceSchedule::getUpcomingSchedule($days);
+            });
 
             return response()->json([
                 'success' => true,
@@ -81,7 +83,7 @@ class ServiceApiController extends Controller
 
         $company = $request->input('company_name') ?? $request->input('company') ?? $request->query('company');
         if (filled($company)) {
-            $customer = Customer::where('company', 'ilike', '%' . trim($company) . '%')->first();
+            $customer = Customer::where('company', \App\Support\InputSanitizer::likeOperator(), '%' . trim($company) . '%')->first();
             if ($customer) {
                 return $customer;
             }

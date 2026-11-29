@@ -37,26 +37,25 @@ class CompanyInfoApiController extends Controller
      */
     public function show(): JsonResponse
     {
-        $company = Site::company();
-        $adminPhone = User::query()
-            ->where('role', User::ROLE_ADMIN)
-            ->whereNotNull('phone')
-            ->where('phone', '!=', '')
-            ->value('phone');
+        $data = \Illuminate\Support\Facades\Cache::remember('api_company_info_v1', 600, function () {
+            $company = Site::company();
+            $adminPhone = User::query()
+                ->where('role', User::ROLE_ADMIN)
+                ->whereNotNull('phone')
+                ->where('phone', '!=', '')
+                ->value('phone');
 
-        $phone = filled($adminPhone) ? $adminPhone : ($company->phone ?? '');
-        $whatsapp = self::normalizeWhatsapp($phone ?: ($company->whatsapp ?? ''));
+            $phone = filled($adminPhone) ? $adminPhone : ($company->phone ?? '');
+            $whatsapp = self::normalizeWhatsapp($phone ?: ($company->whatsapp ?? ''));
 
-        $address = filled($company->address)
-            ? $company->address
-            : CompanyProfile::DEFAULT_ADDRESS;
-        $city = filled($company->city)
-            ? $company->city
-            : CompanyProfile::DEFAULT_CITY;
+            $address = filled($company->address)
+                ? $company->address
+                : CompanyProfile::DEFAULT_ADDRESS;
+            $city = filled($company->city)
+                ? $company->city
+                : CompanyProfile::DEFAULT_CITY;
 
-        return response()->json([
-            'success' => true,
-            'data' => [
+            return [
                 'name' => $company->name ?: CompanyProfile::DEFAULT_NAME,
                 'address' => $address,
                 'city' => $city,
@@ -64,7 +63,12 @@ class CompanyInfoApiController extends Controller
                 'whatsapp' => $whatsapp,
                 'email' => $company->email ?: 'info@manufacturdynamic.co.id',
                 'bank_accounts' => self::DEFAULT_BANK_ACCOUNTS,
-            ],
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $data,
         ]);
     }
 

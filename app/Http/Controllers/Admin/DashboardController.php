@@ -76,9 +76,15 @@ class DashboardController extends Controller
                     ->get();
             });
 
-            /** Notifikasi operasional layanan purna jual (live query tanpa cache) */
-            $pendingServices = ServiceBooking::where('status', ServiceBooking::STATUS_MENUNGGU)->count();
-            $pendingWarranties = WarrantyClaim::where('status', WarrantyClaim::STATUS_DALAM_PENINJAUAN)->count();
+            /** Notifikasi operasional layanan purna jual (1 query gabungan agar hemat round-trip) */
+            $pendingRow = \Illuminate\Support\Facades\DB::selectOne(
+                "SELECT
+                    (SELECT COUNT(*) FROM service_bookings WHERE status = ?) AS pending_services,
+                    (SELECT COUNT(*) FROM warranty_claims WHERE status = ?) AS pending_warranties",
+                [ServiceBooking::STATUS_MENUNGGU, WarrantyClaim::STATUS_DALAM_PENINJAUAN]
+            );
+            $pendingServices = (int) ($pendingRow->pending_services ?? 0);
+            $pendingWarranties = (int) ($pendingRow->pending_warranties ?? 0);
 
             return view('admin.dashboard', compact(
                 'salesChart',
@@ -113,71 +119,80 @@ class DashboardController extends Controller
 
     /**
      * GET /admin/realtime-pulse
-     * Snapshot ringan real-time untuk sinkronisasi otomatis dashboard admin tanpa refresh manual.
+     * Snapshot ringan real-time (1 single SQL query agar sangat cepat ke Supabase/MySQL).
      */
     public function realtimePulse(): JsonResponse
     {
-        $ordersAgg = Order::query()
-            ->selectRaw('COUNT(*) as total, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_updated')
-            ->first();
-        $pendingOrders = Order::where('status', Order::STATUS_MENUNGGU_PEMBAYARAN)->count();
+        $row = \Illuminate\Support\Facades\DB::selectOne(
+            "SELECT
+                (SELECT COUNT(*) FROM orders) AS orders_total,
+                (SELECT COALESCE(MAX(id), 0) FROM orders) AS orders_max_id,
+                (SELECT MAX(updated_at) FROM orders) AS orders_max_updated,
+                (SELECT COUNT(*) FROM orders WHERE status = ?) AS orders_pending,
+                (SELECT COUNT(*) FROM custom_orders) AS custom_total,
+                (SELECT COALESCE(MAX(id), 0) FROM custom_orders) AS custom_max_id,
+                (SELECT MAX(updated_at) FROM custom_orders) AS custom_max_updated,
+                (SELECT COUNT(*) FROM custom_orders WHERE status = ?) AS custom_pending,
+                (SELECT COUNT(*) FROM service_bookings) AS services_total,
+                (SELECT COALESCE(MAX(id), 0) FROM service_bookings) AS services_max_id,
+                (SELECT MAX(updated_at) FROM service_bookings) AS services_max_updated,
+                (SELECT COUNT(*) FROM service_bookings WHERE status IN (?, ?)) AS services_pending,
+                (SELECT COUNT(*) FROM warranty_claims) AS warranties_total,
+                (SELECT COALESCE(MAX(id), 0) FROM warranty_claims) AS warranties_max_id,
+                (SELECT MAX(updated_at) FROM warranty_claims) AS warranties_max_updated,
+                (SELECT COUNT(*) FROM warranty_claims WHERE status = ?) AS warranties_pending,
+                (SELECT COUNT(*) FROM customers) AS customers_total,
+                (SELECT COALESCE(MAX(id), 0) FROM customers) AS customers_max_id,
+                (SELECT MAX(updated_at) FROM customers) AS customers_max_updated,
+                (SELECT COUNT(*) FROM service_schedules) AS schedules_total,
+                (SELECT MAX(updated_at) FROM service_schedules) AS schedules_max_updated",
+            [
+                Order::STATUS_MENUNGGU_PEMBAYARAN,
+                CustomOrder::STATUS_PENDING,
+                ServiceBooking::STATUS_PENDING,
+                ServiceBooking::STATUS_MENUNGGU,
+                WarrantyClaim::STATUS_DALAM_PENINJAUAN,
+            ]
+        );
 
-        $customAgg = CustomOrder::query()
-            ->selectRaw('COUNT(*) as total, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_updated')
-            ->first();
-        $pendingCustom = CustomOrder::where('status', CustomOrder::STATUS_PENDING)->count();
-
-        $serviceAgg = ServiceBooking::query()
-            ->selectRaw('COUNT(*) as total, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_updated')
-            ->first();
-        $pendingServices = ServiceBooking::where('status', ServiceBooking::STATUS_MENUNGGU)->count();
-
-        $warrantyAgg = WarrantyClaim::query()
-            ->selectRaw('COUNT(*) as total, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_updated')
-            ->first();
-        $pendingWarranties = WarrantyClaim::where('status', WarrantyClaim::STATUS_DALAM_PENINJAUAN)->count();
-
-        $customerAgg = Customer::query()
-            ->selectRaw('COUNT(*) as total, COALESCE(MAX(id), 0) as max_id, MAX(updated_at) as max_updated')
-            ->first();
-
-        $scheduleAgg = \App\Models\ServiceSchedule::query()
-            ->selectRaw('COUNT(*) as total, MAX(updated_at) as max_updated')
-            ->first();
+        $pendingOrders = (int) ($row->orders_pending ?? 0);
+        $pendingCustom = (int) ($row->custom_pending ?? 0);
+        $pendingServices = (int) ($row->services_pending ?? 0);
+        $pendingWarranties = (int) ($row->warranties_pending ?? 0);
 
         $state = [
             'orders' => [
-                'total' => (int) ($ordersAgg->total ?? 0),
-                'max_id' => (int) ($ordersAgg->max_id ?? 0),
-                'max_updated' => (string) ($ordersAgg->max_updated ?? ''),
+                'total' => (int) ($row->orders_total ?? 0),
+                'max_id' => (int) ($row->orders_max_id ?? 0),
+                'max_updated' => (string) ($row->orders_max_updated ?? ''),
                 'pending' => $pendingOrders,
             ],
             'custom_orders' => [
-                'total' => (int) ($customAgg->total ?? 0),
-                'max_id' => (int) ($customAgg->max_id ?? 0),
-                'max_updated' => (string) ($customAgg->max_updated ?? ''),
+                'total' => (int) ($row->custom_total ?? 0),
+                'max_id' => (int) ($row->custom_max_id ?? 0),
+                'max_updated' => (string) ($row->custom_max_updated ?? ''),
                 'pending' => $pendingCustom,
             ],
             'services' => [
-                'total' => (int) ($serviceAgg->total ?? 0),
-                'max_id' => (int) ($serviceAgg->max_id ?? 0),
-                'max_updated' => (string) ($serviceAgg->max_updated ?? ''),
+                'total' => (int) ($row->services_total ?? 0),
+                'max_id' => (int) ($row->services_max_id ?? 0),
+                'max_updated' => (string) ($row->services_max_updated ?? ''),
                 'pending' => $pendingServices,
             ],
             'warranties' => [
-                'total' => (int) ($warrantyAgg->total ?? 0),
-                'max_id' => (int) ($warrantyAgg->max_id ?? 0),
-                'max_updated' => (string) ($warrantyAgg->max_updated ?? ''),
+                'total' => (int) ($row->warranties_total ?? 0),
+                'max_id' => (int) ($row->warranties_max_id ?? 0),
+                'max_updated' => (string) ($row->warranties_max_updated ?? ''),
                 'pending' => $pendingWarranties,
             ],
             'customers' => [
-                'total' => (int) ($customerAgg->total ?? 0),
-                'max_id' => (int) ($customerAgg->max_id ?? 0),
-                'max_updated' => (string) ($customerAgg->max_updated ?? ''),
+                'total' => (int) ($row->customers_total ?? 0),
+                'max_id' => (int) ($row->customers_max_id ?? 0),
+                'max_updated' => (string) ($row->customers_max_updated ?? ''),
             ],
             'service_schedules' => [
-                'total' => (int) ($scheduleAgg->total ?? 0),
-                'max_updated' => (string) ($scheduleAgg->max_updated ?? ''),
+                'total' => (int) ($row->schedules_total ?? 0),
+                'max_updated' => (string) ($row->schedules_max_updated ?? ''),
             ],
         ];
 
