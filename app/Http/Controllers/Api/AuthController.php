@@ -30,7 +30,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150', 'regex:' . \App\Support\InputSanitizer::NAME_REGEX],
-            'email' => ['required', 'string', 'email:rfc', 'max:255', 'regex:' . \App\Support\InputSanitizer::EMAIL_REGEX, 'unique:users,email'],
+            'email' => ['required', 'string', 'email:rfc', 'max:255', 'regex:' . \App\Support\InputSanitizer::EMAIL_REGEX],
             'password' => [
                 'required',
                 'string',
@@ -47,46 +47,80 @@ class AuthController extends Controller
             'phone.regex' => 'Nomor telepon hanya boleh berisi angka (tanpa +, -, atau spasi).',
             'address.max' => 'Alamat lengkap maksimal 255 karakter.',
             'address.regex' => 'Alamat hanya boleh berisi huruf, angka, dan tanda baca standar.',
-            'email.unique' => 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.',
             'email.email' => 'Format email tidak valid atau domain email tidak aktif.',
             'password.min' => 'Kata sandi minimal harus 8 karakter untuk keamanan.',
             'password.regex' => 'Kata sandi harus mengandung kombinasi huruf dan angka.',
         ]);
 
+        $email = strtolower(trim($validated['email']));
+        $existingUser = User::where('email', $email)->first();
+
+        if ($existingUser && $existingUser->is_active && $existingUser->email_verified_at !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.',
+                'errors' => [
+                    'email' => ['Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.'],
+                ],
+            ], 422);
+        }
+
         try {
             // Generate kode acak 10 digit (kombinasi huruf kapital & angka via CSPRNG)
             $activationCode = $this->generate10DigitCode();
-            $email = strtolower(trim($validated['email']));
 
-            $user = DB::transaction(function () use ($validated, $activationCode, $email) {
+            $user = DB::transaction(function () use ($validated, $activationCode, $email, $existingUser) {
                 $cleanName = strip_tags(trim($validated['name']));
                 $cleanCompany = !empty($validated['company']) ? strip_tags(trim($validated['company'])) : 'Mitra ' . $cleanName;
                 $cleanPhone = !empty($validated['phone']) ? strip_tags(trim($validated['phone'])) : null;
                 $cleanAddress = !empty($validated['address']) ? strip_tags(trim($validated['address'])) : '-';
 
-                $user = User::create([
-                    'name' => $cleanName,
-                    'email' => $email,
-                    'phone' => $cleanPhone,
-                    'password' => Hash::make($validated['password']),
-                    'role' => User::ROLE_CUSTOMER,
-                    'is_active' => false,
-                    'activation_code' => $activationCode,
-                    'activation_code_expires_at' => Carbon::now()->addMinutes(15), // OWASP: OTP expired dalam 15 menit
-                    'auth_provider' => 'email',
-                ]);
+                if ($existingUser) {
+                    $existingUser->update([
+                        'name' => $cleanName,
+                        'phone' => $cleanPhone,
+                        'password' => Hash::make($validated['password']),
+                        'is_active' => false,
+                        'activation_code' => $activationCode,
+                        'activation_code_expires_at' => Carbon::now()->addMinutes(15),
+                        'auth_provider' => 'email',
+                    ]);
+                    $user = $existingUser;
+                } else {
+                    $user = User::create([
+                        'name' => $cleanName,
+                        'email' => $email,
+                        'phone' => $cleanPhone,
+                        'password' => Hash::make($validated['password']),
+                        'role' => User::ROLE_CUSTOMER,
+                        'is_active' => false,
+                        'activation_code' => $activationCode,
+                        'activation_code_expires_at' => Carbon::now()->addMinutes(15), // OWASP: OTP expired dalam 15 menit
+                        'auth_provider' => 'email',
+                    ]);
+                }
 
-                // Buat profil customer B2B terkait
-                $customer = Customer::create([
-                    'customer_code' => 'CUST-' . strtoupper(substr(uniqid(), -6)),
-                    'name' => $cleanName,
-                    'email' => $email,
-                    'phone' => $cleanPhone,
-                    'company' => $cleanCompany,
-                    'address' => $cleanAddress,
-                ]);
+                // Buat atau perbarui profil customer B2B terkait
+                $customer = Customer::where('email', $email)->first();
+                if ($customer) {
+                    $customer->update([
+                        'name' => $cleanName,
+                        'phone' => $cleanPhone,
+                        'company' => $cleanCompany,
+                        'address' => $cleanAddress,
+                    ]);
+                } else {
+                    $customer = Customer::create([
+                        'customer_code' => 'CUST-' . strtoupper(substr(uniqid(), -6)),
+                        'name' => $cleanName,
+                        'email' => $email,
+                        'phone' => $cleanPhone,
+                        'company' => $cleanCompany,
+                        'address' => $cleanAddress,
+                    ]);
+                }
 
-                if ($cleanAddress !== '-') {
+                if ($cleanAddress !== '-' && ! $customer->addresses()->exists()) {
                     $customer->addresses()->create([
                         'label' => 'Alamat Utama',
                         'address' => $cleanAddress,
@@ -663,6 +697,7 @@ class AuthController extends Controller
                     'name' => $user->name,
                     'email' => $user->email,
                     'phone' => $user->phone,
+                    'address' => ($customer && $customer->address && trim($customer->address) !== '-') ? $customer->address : null,
                     'company' => $customer?->company ?? 'Mitra Perusahaan',
                     'customer_id' => $customer?->id,
                     'role' => $user->role,
