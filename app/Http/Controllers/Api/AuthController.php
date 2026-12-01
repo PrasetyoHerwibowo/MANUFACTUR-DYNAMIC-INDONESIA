@@ -53,14 +53,32 @@ class AuthController extends Controller
         ]);
 
         $email = strtolower(trim($validated['email']));
-        $existingUser = User::where('email', $email)->first();
+        $existingUser = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
-        if ($existingUser && $existingUser->is_active && $existingUser->email_verified_at !== null) {
+        if ($existingUser) {
+            $message = ($existingUser->is_active && $existingUser->email_verified_at !== null)
+                ? 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.'
+                : 'Email ini sudah terdaftar namun belum diaktivasi. Silakan masukkan kode aktivasi atau gunakan fitur kirim ulang kode.';
+
             return response()->json([
                 'success' => false,
-                'message' => 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.',
+                'message' => $message,
                 'errors' => [
-                    'email' => ['Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.'],
+                    'email' => [$message],
+                ],
+            ], 422);
+        }
+
+        $existingCustomer = Customer::whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if ($existingCustomer) {
+            $message = 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.';
+
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+                'errors' => [
+                    'email' => [$message],
                 ],
             ], 422);
         }
@@ -69,56 +87,32 @@ class AuthController extends Controller
             // Generate kode acak 10 digit (kombinasi huruf kapital & angka via CSPRNG)
             $activationCode = $this->generate10DigitCode();
 
-            $user = DB::transaction(function () use ($validated, $activationCode, $email, $existingUser) {
+            $user = DB::transaction(function () use ($validated, $activationCode, $email) {
                 $cleanName = strip_tags(trim($validated['name']));
                 $cleanCompany = !empty($validated['company']) ? strip_tags(trim($validated['company'])) : 'Mitra ' . $cleanName;
                 $cleanPhone = !empty($validated['phone']) ? strip_tags(trim($validated['phone'])) : null;
                 $cleanAddress = !empty($validated['address']) ? strip_tags(trim($validated['address'])) : '-';
 
-                if ($existingUser) {
-                    $existingUser->update([
-                        'name' => $cleanName,
-                        'phone' => $cleanPhone,
-                        'password' => Hash::make($validated['password']),
-                        'is_active' => false,
-                        'activation_code' => $activationCode,
-                        'activation_code_expires_at' => Carbon::now()->addMinutes(15),
-                        'auth_provider' => 'email',
-                    ]);
-                    $user = $existingUser;
-                } else {
-                    $user = User::create([
-                        'name' => $cleanName,
-                        'email' => $email,
-                        'phone' => $cleanPhone,
-                        'password' => Hash::make($validated['password']),
-                        'role' => User::ROLE_CUSTOMER,
-                        'is_active' => false,
-                        'activation_code' => $activationCode,
-                        'activation_code_expires_at' => Carbon::now()->addMinutes(15), // OWASP: OTP expired dalam 15 menit
-                        'auth_provider' => 'email',
-                    ]);
-                }
+                $user = User::create([
+                    'name' => $cleanName,
+                    'email' => $email,
+                    'phone' => $cleanPhone,
+                    'password' => Hash::make($validated['password']),
+                    'role' => User::ROLE_CUSTOMER,
+                    'is_active' => false,
+                    'activation_code' => $activationCode,
+                    'activation_code_expires_at' => Carbon::now()->addMinutes(15), // OWASP: OTP expired dalam 15 menit
+                    'auth_provider' => 'email',
+                ]);
 
-                // Buat atau perbarui profil customer B2B terkait
-                $customer = Customer::where('email', $email)->first();
-                if ($customer) {
-                    $customer->update([
-                        'name' => $cleanName,
-                        'phone' => $cleanPhone,
-                        'company' => $cleanCompany,
-                        'address' => $cleanAddress,
-                    ]);
-                } else {
-                    $customer = Customer::create([
-                        'customer_code' => 'CUST-' . strtoupper(substr(uniqid(), -6)),
-                        'name' => $cleanName,
-                        'email' => $email,
-                        'phone' => $cleanPhone,
-                        'company' => $cleanCompany,
-                        'address' => $cleanAddress,
-                    ]);
-                }
+                $customer = Customer::create([
+                    'customer_code' => 'CUST-' . strtoupper(substr(uniqid(), -6)),
+                    'name' => $cleanName,
+                    'email' => $email,
+                    'phone' => $cleanPhone,
+                    'company' => $cleanCompany,
+                    'address' => $cleanAddress,
+                ]);
 
                 if ($cleanAddress !== '-' && ! $customer->addresses()->exists()) {
                     $customer->addresses()->create([
