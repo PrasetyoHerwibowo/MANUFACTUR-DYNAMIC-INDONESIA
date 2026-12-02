@@ -17,8 +17,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('payments', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('order_id')->constrained('orders')->cascadeOnDelete();
             $table->string('payment_code', 40)->unique();
             $table->unsignedTinyInteger('attempt')->default(1);
             $table->string('method', 30);

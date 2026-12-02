@@ -136,9 +136,8 @@ class WarrantyClaimApiController extends Controller
             }
 
             if (filled($validated['order_id'] ?? null)) {
-                is_numeric($validated['order_id'])
-                    ? $query->whereKey((int) $validated['order_id'])
-                    : $query->where('order_code', $validated['order_id']);
+                $rawOrderId = (string) $validated['order_id'];
+                $query->where(fn ($q) => $q->where('id', $rawOrderId)->orWhere('order_code', $rawOrderId));
                 $order = $query->first();
             } else {
                 $order = (clone $query)->where('serial_number', $validated['serial_number'])->first();

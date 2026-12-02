@@ -110,7 +110,7 @@ class MachineApiController extends Controller
     {
         try {
             $machine = Machine::with(['category', 'images'])
-                ->where('id', is_numeric($id) ? (int)$id : 0)
+                ->where('id', $id)
                 ->orWhere('slug', $id)
                 ->first();
 

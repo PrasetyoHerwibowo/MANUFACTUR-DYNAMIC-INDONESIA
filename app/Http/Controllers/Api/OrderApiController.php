@@ -114,7 +114,7 @@ class OrderApiController extends Controller
             $order = Order::with(['items.machine.category', 'payments', 'customer'])
                 ->when($customer, fn($q) => $q->where('customer_id', $customer->id))
                 ->where(function ($q) use ($id) {
-                    $q->where('id', is_numeric($id) ? (int) $id : 0)
+                    $q->where('id', $id)
                         ->orWhere('order_code', $id);
                 })
                 ->first();
@@ -184,9 +184,9 @@ class OrderApiController extends Controller
 
             $machine = null;
 
-            // 1. Cari berdasarkan ID jika numerik dan ada di database
-            if (is_numeric($rawMachineId) && (int) $rawMachineId > 0) {
-                $machine = Machine::with('category')->find((int) $rawMachineId);
+            // 1. Cari berdasarkan ID (UUID / string primary key) di database
+            if (filled($rawMachineId)) {
+                $machine = Machine::with('category')->find((string) $rawMachineId);
             }
 
             // 2. Cari berdasarkan model_code
@@ -418,7 +418,7 @@ class OrderApiController extends Controller
             $customer = $this->resolveCustomer($request);
 
             $order = Order::where(function ($q) use ($id) {
-                $q->where('id', is_numeric($id) ? (int) $id : 0)
+                $q->where('id', $id)
                     ->orWhere('order_code', $id);
             })->first();
 
@@ -517,7 +517,7 @@ class OrderApiController extends Controller
             $customer = $this->resolveCustomer($request);
 
             $order = Order::where(function ($q) use ($id) {
-                $q->where('id', is_numeric($id) ? (int) $id : 0)
+                $q->where('id', $id)
                     ->orWhere('order_code', $id);
             })->first();
 
@@ -608,7 +608,7 @@ class OrderApiController extends Controller
             $customer = $this->resolveCustomer($request);
 
             $order = Order::where(function ($q) use ($id) {
-                $q->where('id', is_numeric($id) ? (int)$id : 0)
+                $q->where('id', $id)
                   ->orWhere('order_code', $id);
             })->first();
 
@@ -677,7 +677,7 @@ class OrderApiController extends Controller
 
             $order = Order::with(['items.machine', 'payments', 'customer'])
                 ->where(function ($q) use ($id) {
-                    $q->where('id', is_numeric($id) ? (int) $id : 0)
+                    $q->where('id', $id)
                         ->orWhere('order_code', $id);
                 })
                 ->first();

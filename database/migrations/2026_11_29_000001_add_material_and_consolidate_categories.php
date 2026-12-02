@@ -4,6 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 return new class extends Migration
 {
@@ -21,7 +22,9 @@ return new class extends Migration
 
             $coffee = DB::table('categories')->where('slug', 'md-coffee-series')->first();
             if (! $coffee) {
-                $coffeeId = DB::table('categories')->insertGetId([
+                $coffeeId = (string) Str::uuid();
+                DB::table('categories')->insert([
+                    'id' => $coffeeId,
                     'name' => 'MD-Coffee Series',
                     'slug' => 'md-coffee-series',
                     'series' => 'coffee',
@@ -45,7 +48,9 @@ return new class extends Migration
 
             $cocoa = DB::table('categories')->where('slug', 'md-cocoa-series')->first();
             if (! $cocoa) {
-                $cocoaId = DB::table('categories')->insertGetId([
+                $cocoaId = (string) Str::uuid();
+                DB::table('categories')->insert([
+                    'id' => $cocoaId,
                     'name' => 'MD-Cocoa Series',
                     'slug' => 'md-cocoa-series',
                     'series' => 'cocoa',

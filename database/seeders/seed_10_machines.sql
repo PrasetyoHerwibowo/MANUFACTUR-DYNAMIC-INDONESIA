@@ -15,14 +15,14 @@ SET @cocoa_cat_id = COALESCE(
 );
 
 INSERT IGNORE INTO `machines` (
-    `category_id`, `series`, `name`, `slug`, `model_code`, `price`,
+    `id`, `category_id`, `series`, `name`, `slug`, `model_code`, `price`,
     `function`, `description`, `specifications`,
     `capacity`, `power`, `dimension`, `weight`, `material`,
     `is_featured`, `is_active`, `sort_order`, `created_at`, `updated_at`
 ) VALUES
 -- 1. Coffee Series
 (
-    @coffee_cat_id, 'coffee',
+    UUID(), @coffee_cat_id, 'coffee',
     'Mesin Pulper Kopi Basah MDI-PL200',
     'mesin-pulper-kopi-basah-mdi-pl200',
     'MDI-PL200', 48500000.00,
@@ -34,7 +34,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 2. Coffee Series
 (
-    @coffee_cat_id, 'coffee',
+    UUID(), @coffee_cat_id, 'coffee',
     'Mesin Huller Kopi Kering MDI-HL150',
     'mesin-huller-kopi-kering-mdi-hl150',
     'MDI-HL150', 42000000.00,
@@ -46,7 +46,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 3. Coffee Series
 (
-    @coffee_cat_id, 'coffee',
+    UUID(), @coffee_cat_id, 'coffee',
     'Mesin Sangrai Kopi (Roaster) MDI-RS50',
     'mesin-sangrai-kopi-roaster-mdi-rs50',
     'MDI-RS50', 135000000.00,
@@ -58,7 +58,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 4. Coffee Series
 (
-    @coffee_cat_id, 'coffee',
+    UUID(), @coffee_cat_id, 'coffee',
     'Mesin Grinder Kopi Industri MDI-GR30',
     'mesin-grinder-kopi-industri-mdi-gr30',
     'MDI-GR30', 36500000.00,
@@ -70,7 +70,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 5. Coffee Series
 (
-    @coffee_cat_id, 'coffee',
+    UUID(), @coffee_cat_id, 'coffee',
     'Mesin Sortasi Grader Biji Kopi MDI-SG500',
     'mesin-sortasi-grader-biji-kopi-mdi-sg500',
     'MDI-SG500', 54000000.00,
@@ -82,7 +82,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 6. Cocoa Series
 (
-    @cocoa_cat_id, 'cocoa',
+    UUID(), @cocoa_cat_id, 'cocoa',
     'Mesin Pemecah Buah Kakao MDI-CP300',
     'mesin-pemecah-buah-kakao-mdi-cp300',
     'MDI-CP300', 38000000.00,
@@ -94,7 +94,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 7. Cocoa Series
 (
-    @cocoa_cat_id, 'cocoa',
+    UUID(), @cocoa_cat_id, 'cocoa',
     'Box Fermentasi Kakao Bertingkat MDI-FM500',
     'box-fermentasi-kakao-bertingkat-mdi-fm500',
     'MDI-FM500', 18500000.00,
@@ -106,7 +106,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 8. Cocoa Series
 (
-    @cocoa_cat_id, 'cocoa',
+    UUID(), @cocoa_cat_id, 'cocoa',
     'Mesin Pengering Kakao Box Dryer MDI-DR1000',
     'mesin-pengering-kakao-box-dryer-mdi-dr1000',
     'MDI-DR1000', 89000000.00,
@@ -118,7 +118,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 9. Cocoa Series
 (
-    @cocoa_cat_id, 'cocoa',
+    UUID(), @cocoa_cat_id, 'cocoa',
     'Mesin Pemisah Kulit Ari Kakao (Winnower) MDI-WN250',
     'mesin-pemisah-kulit-ari-kakao-winnower-mdi-wn250',
     'MDI-WN250', 67500000.00,
@@ -130,7 +130,7 @@ INSERT IGNORE INTO `machines` (
 ),
 -- 10. Cocoa Series
 (
-    @cocoa_cat_id, 'cocoa',
+    UUID(), @cocoa_cat_id, 'cocoa',
     'Mesin Pengemas Vakum Industri MDI-VP20',
     'mesin-pengemas-vakum-industri-mdi-vp20',
     'MDI-VP20', 29500000.00,

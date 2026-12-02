@@ -16,8 +16,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('orders', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('customer_id')->constrained('customers')->restrictOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('customer_id')->constrained('customers')->restrictOnDelete();
             $table->string('order_code', 40)->unique();
             $table->decimal('total_amount', 15, 2)->default(0);
             $table->string('status', 30)->default('menunggu_pembayaran');

@@ -53,7 +53,7 @@ class MachineController extends Controller
         try {
             $machines = Machine::query()
                 ->with(['category', 'images'])
-                ->when($request->filled('kategori'), fn ($query) => $query->where('category_id', $request->integer('kategori')))
+                ->when($request->filled('kategori'), fn ($query) => $query->where('category_id', (string) $request->input('kategori')))
                 ->when($request->filled('q'), function ($query) use ($request) {
                     $keyword = '%'.$request->string('q').'%';
                     $query->where(function ($sub) use ($keyword) {
@@ -272,10 +272,10 @@ class MachineController extends Controller
             'description' => \App\Support\InputSanitizer::cleanText($request->input('description'), true),
         ]);
 
-        $categoryId = $request->integer('category_id');
+        $categoryId = (string) $request->input('category_id', '');
 
         $validated = $request->validate([
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'category_id' => ['required', 'string', 'exists:categories,id'],
             'name' => array_merge(
                 ['required', 'string', 'max:'.self::LENGTHS['name'], 'regex:'.\App\Support\InputSanitizer::STRICT_TEXT_REGEX],
                 $this->uniqueRules('name', $categoryId, $machine, $request->input('name')),
@@ -322,10 +322,10 @@ class MachineController extends Controller
      *
      * @return array<int, mixed>
      */
-    private function uniqueRules(string $column, int $categoryId, ?Machine $machine, ?string $value): array
+    private function uniqueRules(string $column, string $categoryId, ?Machine $machine, ?string $value): array
     {
         if ($machine !== null
-            && (int) $machine->getAttribute('category_id') === $categoryId
+            && (string) $machine->getAttribute('category_id') === $categoryId
             && (string) $machine->getAttribute($column) === (string) $value) {
             return [];
         }

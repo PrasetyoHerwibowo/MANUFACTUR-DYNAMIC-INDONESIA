@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('company_profiles', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
             $table->string('name')->default('PT Manufactur Dynamic Indonesia');
             $table->string('tagline')->nullable();
             $table->longText('about')->nullable();

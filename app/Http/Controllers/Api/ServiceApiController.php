@@ -282,9 +282,10 @@ class ServiceApiController extends Controller
             // Hubungkan dengan order jika diberikan
             $orderId = null;
             if (!empty($validated['order_id'])) {
-                $order = is_numeric($validated['order_id'])
-                    ? Order::whereKey((int) $validated['order_id'])->first(['id'])
-                    : Order::where('order_code', $validated['order_id'])->first(['id']);
+                $rawOrderId = (string) $validated['order_id'];
+                $order = Order::where('id', $rawOrderId)
+                    ->orWhere('order_code', $rawOrderId)
+                    ->first(['id']);
                 $orderId = $order?->id;
             }
 

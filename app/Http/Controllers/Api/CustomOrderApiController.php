@@ -151,8 +151,8 @@ class CustomOrderApiController extends Controller
             }
 
             $machineId = null;
-            if (! empty($validated['machine_id']) && is_numeric($validated['machine_id'])) {
-                $machineId = Machine::whereKey((int) $validated['machine_id'])->value('id');
+            if (! empty($validated['machine_id'])) {
+                $machineId = Machine::whereKey((string) $validated['machine_id'])->value('id');
             }
 
             $rfqCode = 'RFQ-' . date('Ymd') . '-' . strtoupper(Str::random(4));
@@ -201,7 +201,7 @@ class CustomOrderApiController extends Controller
     {
         try {
             $co = CustomOrder::with(['customer', 'machine'])
-                ->where(fn ($q) => $q->where('id', is_numeric($id) ? (int) $id : 0)->orWhere('rfq_code', $id))
+                ->where(fn ($q) => $q->where('id', $id)->orWhere('rfq_code', $id))
                 ->first();
 
             if (! $co) {
@@ -334,7 +334,7 @@ class CustomOrderApiController extends Controller
     public function reject(Request $request, string $id): JsonResponse
     {
         try {
-            $co = CustomOrder::where(fn ($q) => $q->where('id', is_numeric($id) ? (int) $id : 0)->orWhere('rfq_code', $id))
+            $co = CustomOrder::where(fn ($q) => $q->where('id', $id)->orWhere('rfq_code', $id))
                 ->first();
 
             if (! $co) {

@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('machine_images', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('machine_id')->constrained('machines')->cascadeOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('machine_id')->constrained('machines')->cascadeOnDelete();
             $table->string('path');
             $table->string('caption')->nullable();
             $table->unsignedInteger('sort_order')->default(0);

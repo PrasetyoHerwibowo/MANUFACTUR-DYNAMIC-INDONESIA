@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -39,9 +39,9 @@ return new class extends Migration
         // 2. Buat tabel service_bookings (Booking Maintenance / Jadwal Teknisi)
         if (!Schema::hasTable('service_bookings')) {
             Schema::create('service_bookings', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-                $table->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+                $table->uuid('id')->primary();
+                $table->foreignUuid('user_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->foreignUuid('customer_id')->nullable()->constrained('customers')->nullOnDelete();
                 $table->string('booking_code', 50)->unique();
                 $table->string('company_name')->nullable();
                 $table->string('serial_number', 100);
@@ -61,9 +61,9 @@ return new class extends Migration
         // 3. Buat tabel warranty_claims (Klaim Garansi & Upload Foto Kerusakan)
         if (!Schema::hasTable('warranty_claims')) {
             Schema::create('warranty_claims', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-                $table->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+                $table->uuid('id')->primary();
+                $table->foreignUuid('user_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->foreignUuid('customer_id')->nullable()->constrained('customers')->nullOnDelete();
                 $table->string('claim_code', 50)->unique();
                 $table->string('serial_number', 100);
                 $table->string('purchase_date', 50)->nullable();

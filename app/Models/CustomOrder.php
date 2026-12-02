@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
 
 class CustomOrder extends Model
 {
+    use HasUuids;
     public const STATUS_PENDING = 'pending';
     public const STATUS_QUOTED = 'quoted';
     public const STATUS_ACCEPTED = 'accepted';

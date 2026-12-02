@@ -16,9 +16,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('contact_message_replies', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('contact_message_id')->constrained('contact_messages')->cascadeOnDelete();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('contact_message_id')->constrained('contact_messages')->cascadeOnDelete();
+            $table->foreignUuid('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('subject', 200);
             $table->text('body');
             $table->string('status', 20)->default('draft');

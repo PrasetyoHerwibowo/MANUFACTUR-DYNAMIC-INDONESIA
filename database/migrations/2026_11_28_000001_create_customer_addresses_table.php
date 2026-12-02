@@ -10,8 +10,8 @@ return new class extends Migration
     {
         if (! Schema::hasTable('customer_addresses')) {
             Schema::create('customer_addresses', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('customer_id')->constrained('customers')->cascadeOnDelete();
+                $table->uuid('id')->primary();
+                $table->foreignUuid('customer_id')->constrained('customers')->cascadeOnDelete();
                 $table->string('label', 100)->default('Alamat Utama');
                 $table->text('address');
                 $table->boolean('is_default')->default(false);

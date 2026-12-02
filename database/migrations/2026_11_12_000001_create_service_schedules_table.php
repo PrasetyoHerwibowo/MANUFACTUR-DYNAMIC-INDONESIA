@@ -13,7 +13,7 @@ return new class extends Migration
     {
         if (!Schema::hasTable('service_schedules')) {
             Schema::create('service_schedules', function (Blueprint $table) {
-                $table->id();
+                $table->uuid('id')->primary();
                 $table->date('date')->unique();
                 $table->boolean('is_available')->default(true);
                 $table->unsignedSmallInteger('technician_standby_count')->default(2);

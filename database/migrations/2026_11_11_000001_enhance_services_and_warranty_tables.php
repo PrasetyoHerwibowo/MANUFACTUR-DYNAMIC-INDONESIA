@@ -27,7 +27,7 @@ return new class extends Migration
         // 2. Tambah relasi order_id dan catatan admin pada tabel service_bookings
         Schema::table('service_bookings', function (Blueprint $table) {
             if (!Schema::hasColumn('service_bookings', 'order_id')) {
-                $table->foreignId('order_id')->nullable()->after('customer_id')->constrained('orders')->nullOnDelete();
+                $table->foreignUuid('order_id')->nullable()->after('customer_id')->constrained('orders')->nullOnDelete();
             }
             if (!Schema::hasColumn('service_bookings', 'admin_notes')) {
                 $table->text('admin_notes')->nullable()->after('technician_phone');
@@ -37,7 +37,7 @@ return new class extends Migration
         // 3. Tambah fitur verifikasi admin, model mesin, jenis file, dan penjadwalan kunjungan perbaikan pada warranty_claims
         Schema::table('warranty_claims', function (Blueprint $table) {
             if (!Schema::hasColumn('warranty_claims', 'order_id')) {
-                $table->foreignId('order_id')->nullable()->after('customer_id')->constrained('orders')->nullOnDelete();
+                $table->foreignUuid('order_id')->nullable()->after('customer_id')->constrained('orders')->nullOnDelete();
             }
             if (!Schema::hasColumn('warranty_claims', 'machine_model')) {
                 $table->string('machine_model', 150)->nullable()->after('serial_number');

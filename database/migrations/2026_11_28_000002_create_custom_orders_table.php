@@ -10,11 +10,11 @@ return new class extends Migration
     {
         if (! Schema::hasTable('custom_orders')) {
             Schema::create('custom_orders', function (Blueprint $table) {
-                $table->id();
+                $table->uuid('id')->primary();
                 $table->string('rfq_code', 50)->unique();
-                $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-                $table->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
-                $table->foreignId('machine_id')->nullable()->constrained('machines')->nullOnDelete();
+                $table->foreignUuid('user_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->foreignUuid('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+                $table->foreignUuid('machine_id')->nullable()->constrained('machines')->nullOnDelete();
                 $table->string('machine_name', 150);
                 $table->string('desired_capacity', 150);
                 $table->string('desired_dimension', 200)->nullable();
@@ -26,7 +26,7 @@ return new class extends Migration
                 $table->decimal('quoted_price', 15, 2)->nullable();
                 $table->text('admin_notes')->nullable();
                 $table->string('status', 30)->default('pending'); // pending, quoted, accepted, rejected
-                $table->foreignId('order_id')->nullable()->constrained('orders')->nullOnDelete();
+                $table->foreignUuid('order_id')->nullable()->constrained('orders')->nullOnDelete();
                 $table->timestamps();
             });
         }
@@ -36,7 +36,7 @@ return new class extends Migration
                 $table->boolean('is_custom')->default(false)->after('order_code');
             }
             if (! Schema::hasColumn('orders', 'custom_order_id')) {
-                $table->unsignedBigInteger('custom_order_id')->nullable()->after('is_custom');
+                $table->uuid('custom_order_id')->nullable()->after('is_custom');
             }
         });
     }
