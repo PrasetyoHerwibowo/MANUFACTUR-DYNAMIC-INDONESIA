@@ -38,6 +38,7 @@
                     name="{{ $name }}"
                     id="{{ $inputId }}"
                     accept="{{ $accept }}"
+                    @if ($required) required @endif
                     @if ($multiple) multiple @endif
                     data-preview="#{{ $previewId }}"
                     {{ $attributes->merge(['class' => 'block w-full cursor-pointer rounded-lg border border-stone-300 bg-white text-sm text-stone-600 file:mr-3 file:cursor-pointer file:rounded-l-lg file:border-0 file:bg-coffee-600 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:file:bg-coffee-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-300']) }}

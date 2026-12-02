@@ -9,6 +9,7 @@ use App\Models\Machine;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\User;
 use App\Support\Reference;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,75 +22,76 @@ use Throwable;
 class OrderApiController extends Controller
 {
     /**
-     * Resolusi Pelanggan B2B dari Sesi Login Sanctum atau Data Permintaan
+     * Cek apakah pengguna yang terotentikasi melalui Sanctum adalah Administrator.
+     */
+    private function isAdmin(Request $request): bool
+    {
+        $user = $request->user() ?? auth('sanctum')->user();
+
+        return $user instanceof User
+            && ($user->isAdmin() || $user->role === User::ROLE_ADMIN);
+    }
+
+    /**
+     * Resolusi Pelanggan B2B secara ketat HANYA dari token Sanctum yang terotentikasi.
+     * Mencegah IDOR / spoofing melalui parameter email/phone/company.
      */
     private function resolveCustomer(Request $request): ?Customer
     {
-        $user = auth('sanctum')->user() ?? $request->user();
-        if ($user && filled($user->email)) {
-            $customer = Customer::where('email', $user->email)->first();
-            if ($customer) {
-                return $customer;
-            }
+        $user = $request->user() ?? auth('sanctum')->user();
+        if (! $user || empty($user->email)) {
+            return null;
         }
 
-        $email = $request->input('email') ?? $request->query('email');
-        if (filled($email)) {
-            $customer = Customer::where('email', trim($email))->first();
-            if ($customer) {
-                return $customer;
-            }
-        }
-
-        $phone = $request->input('phone') ?? $request->input('pic_phone') ?? $request->query('phone');
-        if (filled($phone)) {
-            $customer = Customer::where('phone', trim($phone))->first();
-            if ($customer) {
-                return $customer;
-            }
-        }
-
-        $company = $request->input('company_name') ?? $request->input('company') ?? $request->query('company');
-        if (filled($company)) {
-            $like = \App\Support\InputSanitizer::likeOperator();
-            $customer = Customer::where('company', $like, '%' . trim($company) . '%')->first();
-            if ($customer) {
-                return $customer;
-            }
-        }
-
-        return null;
+        return Customer::where('email', strtolower(trim((string) $user->email)))->first();
     }
 
     /**
      * GET /api/orders
+     * - Admin (token admin valid): melihat seluruh pesanan dari semua pelanggan.
+     * - Customer (token customer valid): hanya melihat pesanan miliknya sendiri.
      */
     public function index(Request $request): JsonResponse
     {
         try {
-            $customer = $this->resolveCustomer($request);
-
-            if ($customer) {
-                $orders = Cache::remember("api_orders_customer_{$customer->id}", 15, function () use ($customer) {
-                    return Order::with(['items.machine.category', 'payments', 'customer', 'customOrder'])
-                        ->where('customer_id', $customer->id)
-                        ->latest('id')
-                        ->get()
-                        ->map(fn($order) => $this->formatOrderResponse($order))
-                        ->toArray();
-                });
-            } else {
-                // Tampilkan order terbaru untuk sesi perangkat/guest
+            if ($this->isAdmin($request)) {
                 $orders = Order::with(['items.machine.category', 'payments', 'customer', 'customOrder'])
-                    ->latest('id')
-                    ->take(15)
+                    ->latest('created_at')
                     ->get()
                     ->map(fn($order) => $this->formatOrderResponse($order))
                     ->toArray();
+
+                return response()->json([
+                    'success' => true,
+                    'role' => 'admin',
+                    'total' => count($orders),
+                    'data' => $orders,
+                ]);
             }
+
+            $customer = $this->resolveCustomer($request);
+            if (! $customer) {
+                return response()->json([
+                    'success' => true,
+                    'role' => 'customer',
+                    'total' => 0,
+                    'data' => [],
+                ]);
+            }
+
+            $orders = Cache::remember("api_orders_customer_{$customer->id}", 15, function () use ($customer) {
+                return Order::with(['items.machine.category', 'payments', 'customer', 'customOrder'])
+                    ->where('customer_id', $customer->id)
+                    ->latest('created_at')
+                    ->get()
+                    ->map(fn($order) => $this->formatOrderResponse($order))
+                    ->toArray();
+            });
 
             return response()->json([
                 'success' => true,
+                'role' => 'customer',
+                'total' => count($orders),
                 'data' => $orders,
             ]);
         } catch (Throwable $e) {
@@ -105,32 +107,34 @@ class OrderApiController extends Controller
 
     /**
      * GET /api/orders/{id}
+     * - Admin: dapat melihat detail pesanan mana pun.
+     * - Customer: hanya boleh melihat pesanan miliknya sendiri (403 jika milik customer lain).
      */
     public function show(Request $request, string $id): JsonResponse
     {
         try {
-            $customer = $this->resolveCustomer($request);
-
             $order = Order::with(['items.machine.category', 'payments', 'customer'])
-                ->when($customer, fn($q) => $q->where('customer_id', $customer->id))
                 ->where(function ($q) use ($id) {
                     $q->where('id', $id)
                         ->orWhere('order_code', $id);
                 })
                 ->first();
 
-            if (!$order) {
-                // Fallback pencarian tanpa filter customer jika menggunakan order_code unik
-                $order = Order::with(['items.machine.category', 'payments', 'customer'])
-                    ->where('order_code', $id)
-                    ->first();
-            }
-
-            if (!$order) {
+            if (! $order) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Pesanan tidak ditemukan.',
                 ], 404);
+            }
+
+            if (! $this->isAdmin($request)) {
+                $customer = $this->resolveCustomer($request);
+                if (! $customer || $order->customer_id !== $customer->id) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses ditolak. Anda hanya dapat melihat pesanan milik akun Anda sendiri.',
+                    ], 403);
+                }
             }
 
             return response()->json([
@@ -242,32 +246,28 @@ class OrderApiController extends Controller
                 $machine->load('category');
             }
 
-            // Customer Resolution: Mendukung Customer Terotentikasi & Tamu B2B
-            $user = auth('sanctum')->user() ?? $request->user();
-
-            $contactName = trim($request->input('contact_name') ?? $request->input('pic_name') ?? $request->input('name') ?? $user?->name ?? 'Pelanggan Procurement');
-            $companyName = trim($request->input('company_name') ?? $request->input('company') ?? $user?->company ?? ('Mitra ' . $contactName));
-            $phone = trim($request->input('phone') ?? $request->input('pic_phone') ?? $user?->phone ?? '');
-            $email = trim($request->input('email') ?? $user?->email ?? '');
-
-            if (empty($email)) {
-                $slugContact = Str::slug($contactName ?: 'customer', '.');
-                $email = $slugContact . '@client.manufaktur.id';
+            // Customer Resolution: Ketat berdasarkan user yang terotentikasi via Sanctum token
+            $user = $request->user() ?? auth('sanctum')->user();
+            if (! $user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Autentikasi diperlukan untuk membuat pesanan.',
+                ], 401);
             }
 
-            $customer = null;
-            if ($user && filled($user->email)) {
-                $customer = Customer::where('email', $user->email)->first();
+            if ($this->isAdmin($request)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akun administrator tidak dapat membuat pesanan melalui API pelanggan.',
+                ], 403);
             }
-            if (!$customer && filled($email)) {
-                $customer = Customer::where('email', $email)->first();
-            }
-            if (!$customer && filled($phone)) {
-                $customer = Customer::where('phone', $phone)->first();
-            }
-            if (!$customer && filled($companyName)) {
-                $customer = Customer::where('company', \App\Support\InputSanitizer::likeOperator(), '%' . $companyName . '%')->first();
-            }
+
+            $contactName = trim($request->input('contact_name') ?? $request->input('pic_name') ?? $request->input('name') ?? $user->name ?? 'Pelanggan Procurement');
+            $companyName = trim($request->input('company_name') ?? $request->input('company') ?? ('Mitra ' . $contactName));
+            $phone = trim($request->input('phone') ?? $request->input('pic_phone') ?? $user->phone ?? '');
+            $email = strtolower(trim((string) $user->email));
+
+            $customer = Customer::where('email', $email)->first();
 
             if (!$customer) {
                 $customer = Customer::create([
@@ -429,7 +429,7 @@ class OrderApiController extends Controller
                 ], 404);
             }
 
-            if ($customer && $order->customer_id !== $customer->id) {
+            if (! $this->isAdmin($request) && (! $customer || $order->customer_id !== $customer->id)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda tidak memiliki hak akses untuk pesanan ini.',
@@ -528,7 +528,7 @@ class OrderApiController extends Controller
                 ], 404);
             }
 
-            if ($customer && $order->customer_id !== $customer->id) {
+            if (! $this->isAdmin($request) && (! $customer || $order->customer_id !== $customer->id)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda tidak memiliki hak akses untuk pesanan ini.',
@@ -619,7 +619,7 @@ class OrderApiController extends Controller
                 ], 404);
             }
 
-            if ($customer && $order->customer_id !== $customer->id) {
+            if (! $this->isAdmin($request) && (! $customer || $order->customer_id !== $customer->id)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda tidak memiliki hak akses untuk pesanan ini.',
@@ -689,7 +689,7 @@ class OrderApiController extends Controller
                 ], 404);
             }
 
-            if ($customer && $order->customer_id !== $customer->id) {
+            if (! $this->isAdmin($request) && (! $customer || $order->customer_id !== $customer->id)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Anda tidak memiliki akses ke invoice pesanan ini.',

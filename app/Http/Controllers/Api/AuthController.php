@@ -713,6 +713,63 @@ class AuthController extends Controller
     }
 
     /**
+     * POST /api/admin/login
+     * Login khusus Administrator untuk mendapatkan Sanctum Bearer Token API (mis. melihat semua order di /api/orders).
+     */
+    public function adminLogin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        try {
+            $email = strtolower(trim($validated['email']));
+            $user = User::where('email', $email)->first();
+
+            if (! $user || ! Hash::check($validated['password'], $user->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Email atau kata sandi administrator tidak valid.',
+                ], 401);
+            }
+
+            if (! $user->isAdmin() && $user->role !== User::ROLE_ADMIN) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak. Endpoint ini khusus untuk akun administrator.',
+                ], 403);
+            }
+
+            $user->tokens()->where('name', 'manufaktur-admin')->delete();
+            $token = $user->createToken('manufaktur-admin', ['admin'])->plainTextToken;
+
+            Log::info("Administrator {$user->email} berhasil login via Sanctum Admin API.");
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Login administrator berhasil.',
+                'token' => $token,
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                    'is_active' => (bool) $user->is_active,
+                ],
+            ]);
+        } catch (Throwable $e) {
+            Log::error('AuthController adminLogin error: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kendala saat melakukan autentikasi administrator.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    /**
      * POST /api/auth/google/init
      * Memulai alur Google OAuth 2.0 Authorization Code resmi untuk aplikasi mobile.
      */

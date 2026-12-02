@@ -26,7 +26,7 @@
                                     :selected="$machine->category_id" placeholder="— Pilih jenis mesin —" required />
 
                     <div data-input-warning-host>
-                        <x-admin.input name="price" label="Harga PO Mesin (Rp)"
+                        <x-admin.input name="price" label="Harga PO Mesin (Rp)" required
                                        :value="$machine->price ? number_format((float) $machine->price, 0, '', '') : ''"
                                        type="text" inputmode="numeric" maxlength="15"
                                        data-input-filter="digits"
@@ -49,14 +49,14 @@
                                    placeholder="Contoh: Mesin Pulper Kopi Basah"
                                    hint="Maksimal 100 karakter. Tidak boleh sama dengan model mesin lain pada jenis mesin yang sama." />
 
-                    <x-admin.input name="model_code" label="Kode / tipe model" :value="$machine->model_code"
+                    <x-admin.input name="model_code" label="Kode / tipe model" :value="$machine->model_code" required
                                    maxlength="50"
                                    data-input-filter="model_code"
                                    placeholder="Contoh: MDI-PL200"
                                    hint="Maksimal 50 karakter. Hanya huruf, angka, spasi, -, dan /." />
                 </div>
 
-                <x-admin.textarea name="function" label="Fungsi mesin" :value="$machine->function" :rows="3"
+                <x-admin.textarea name="function" label="Fungsi mesin" :value="$machine->function" :rows="3" required
                                   maxlength="375"
                                   data-input-filter="strict_text"
                                   hint="Maksimal 375 karakter. Jelaskan kegunaan mesin ini dalam proses pengolahan." />
@@ -73,11 +73,11 @@
                     {{-- 1. Kapasitas Produksi --}}
                     <div data-input-warning-host>
                         <label for="capacity_amount" class="mb-1.5 block text-sm font-semibold text-zinc-700 dark:text-gray-300">
-                            Kapasitas Produksi
+                            Kapasitas Produksi <span class="text-red-500">*</span>
                         </label>
                         <div class="flex items-stretch gap-2">
                             <div class="flex flex-1 overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-200">
-                                <input type="text" name="capacity_amount" id="capacity_amount"
+                                <input type="text" name="capacity_amount" id="capacity_amount" required
                                        inputmode="numeric" maxlength="10"
                                        data-input-filter="digits"
                                        value="{{ old('capacity_amount', $machine->capacity_amount) }}"
@@ -87,7 +87,7 @@
                                     kemasan
                                 </span>
                             </div>
-                            <select name="capacity_unit" id="capacity_unit" aria-label="Satuan waktu kapasitas"
+                            <select name="capacity_unit" id="capacity_unit" aria-label="Satuan waktu kapasitas" required
                                     class="w-28 shrink-0 rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm font-semibold text-zinc-800 shadow-xs outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-200">
                                 <option value="menit" @selected(old('capacity_unit', $machine->capacity_unit ?: 'jam') === 'menit')>/menit</option>
                                 <option value="jam" @selected(old('capacity_unit', $machine->capacity_unit ?: 'jam') === 'jam')>/jam</option>
@@ -101,11 +101,11 @@
                     {{-- 2. Daya Penggerak / Listrik --}}
                     <div data-input-warning-host>
                         <label for="power_kw" class="mb-1.5 block text-sm font-semibold text-zinc-700 dark:text-gray-300">
-                            Daya Penggerak / Listrik
+                            Daya Penggerak / Listrik <span class="text-red-500">*</span>
                         </label>
                         <div class="grid grid-cols-2 gap-2">
                             <div class="flex overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-200">
-                                <input type="text" name="power_kw" id="power_kw"
+                                <input type="text" name="power_kw" id="power_kw" required
                                        inputmode="decimal" maxlength="8"
                                        data-input-filter="decimal"
                                        value="{{ old('power_kw', $machine->power_kw) }}"
@@ -116,7 +116,7 @@
                                 </span>
                             </div>
                             <div class="flex overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-200">
-                                <input type="text" name="power_phase" id="power_phase"
+                                <input type="text" name="power_phase" id="power_phase" required
                                        inputmode="numeric" maxlength="2"
                                        data-input-filter="digits"
                                        value="{{ old('power_phase', $machine->power_phase) }}"
@@ -136,12 +136,12 @@
                 {{-- 3. Dimensi Mesin (P × L × T) --}}
                 <div data-input-warning-host>
                     <label class="mb-1.5 block text-sm font-semibold text-zinc-700 dark:text-gray-300">
-                        Dimensi Mesin (P &times; L &times; T)
+                        Dimensi Mesin (P &times; L &times; T) <span class="text-red-500">*</span>
                     </label>
                     <div class="grid gap-3 sm:grid-cols-3">
                         <div class="flex overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-200">
                             <span class="flex shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3 text-xs font-bold text-zinc-500">P</span>
-                            <input type="text" name="dimension_length" id="dimension_length"
+                            <input type="text" name="dimension_length" id="dimension_length" required
                                    inputmode="decimal" maxlength="8"
                                    data-input-filter="decimal"
                                    value="{{ old('dimension_length', $machine->dimension_length) }}"
@@ -152,7 +152,7 @@
 
                         <div class="flex overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-200">
                             <span class="flex shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3 text-xs font-bold text-zinc-500">L</span>
-                            <input type="text" name="dimension_width" id="dimension_width"
+                            <input type="text" name="dimension_width" id="dimension_width" required
                                    inputmode="decimal" maxlength="8"
                                    data-input-filter="decimal"
                                    value="{{ old('dimension_width', $machine->dimension_width) }}"
@@ -163,7 +163,7 @@
 
                         <div class="flex overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-200">
                             <span class="flex shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3 text-xs font-bold text-zinc-500">T</span>
-                            <input type="text" name="dimension_height" id="dimension_height"
+                            <input type="text" name="dimension_height" id="dimension_height" required
                                    inputmode="decimal" maxlength="8"
                                    data-input-filter="decimal"
                                    value="{{ old('dimension_height', $machine->dimension_height) }}"
@@ -181,10 +181,10 @@
                     {{-- 4. Bobot Mesin --}}
                     <div data-input-warning-host>
                         <label for="weight_amount" class="mb-1.5 block text-sm font-semibold text-zinc-700 dark:text-gray-300">
-                            Bobot Mesin
+                            Bobot Mesin <span class="text-red-500">*</span>
                         </label>
                         <div class="flex overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-xs focus-within:border-zinc-900 focus-within:ring-2 focus-within:ring-zinc-200">
-                            <input type="text" name="weight_amount" id="weight_amount"
+                            <input type="text" name="weight_amount" id="weight_amount" required
                                    inputmode="decimal" maxlength="10"
                                    data-input-filter="decimal"
                                    value="{{ old('weight_amount', $machine->weight_amount) }}"
@@ -198,7 +198,7 @@
                     </div>
 
                     {{-- 5. Material Kontak Produk --}}
-                    <x-admin.input name="material" label="Material Kontak Produk"
+                    <x-admin.input name="material" label="Material Kontak Produk" required
                                    :value="$machine->material"
                                    maxlength="200"
                                    data-input-filter="strict_text"
@@ -211,13 +211,13 @@
                 <h2 class="text-base font-extrabold text-zinc-900 dark:text-white">Deskripsi &amp; Catatan Spesifikasi Tambahan</h2>
 
                 <div class="grid gap-6 md:grid-cols-2">
-                    <x-admin.textarea name="description" label="Deskripsi lengkap" :value="$machine->description" :rows="7"
+                    <x-admin.textarea name="description" label="Deskripsi lengkap" :value="$machine->description" :rows="7" required
                                       maxlength="500"
                                       data-input-filter="strict_text"
                                       placeholder="Tuliskan deskripsi lengkap mengenai keunggulan, material, dan detail mesin..."
                                       hint="Maksimal 500 karakter. Satu baris kosong memisahkan paragraf pada halaman detail produk." />
 
-                    <x-admin.textarea name="specifications" label="Catatan spesifikasi tambahan" :value="$machine->specifications" :rows="7"
+                    <x-admin.textarea name="specifications" label="Catatan spesifikasi tambahan" :value="$machine->specifications" :rows="7" required
                                       maxlength="375"
                                       data-input-filter="strict_text"
                                       placeholder="Jumlah sekat: 3 tingkat&#10;Pembalikan: Manual&#10;Drainase: Lubang bawah dengan kasa"
@@ -229,7 +229,7 @@
             <div class="space-y-5 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-7  dark:border-slate-700 dark:bg-slate-900">
                 <h2 class="text-base font-extrabold text-stone-900 dark:text-white">Foto mesin</h2>
 
-                <x-admin.file name="main_image" label="Foto utama mesin" :current="$machine->mainImageUrl()"
+                <x-admin.file name="main_image" label="Foto utama mesin" :current="$machine->mainImageUrl()" :required="!$isEdit"
                               hint="Format JPG, PNG, atau WEBP. Maksimal 6 MB. Disarankan rasio 4:3." />
 
                 <p class="text-xs text-stone-500 dark:text-gray-400">

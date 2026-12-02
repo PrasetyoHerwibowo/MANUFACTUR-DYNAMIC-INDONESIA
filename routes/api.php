@@ -33,15 +33,6 @@ Route::get('/categories', [MachineApiController::class, 'categories']);
 // Jadwal Servis Tersedia & Ketersediaan Kuota (Dapat diakses publik)
 Route::get('/services/available-dates', [ServiceApiController::class, 'availableDates']);
 
-// Pesanan / Purchase Order & Bukti Transfer (Dapat diakses oleh Customer B2B & Guest Procurement)
-Route::get('/orders', [OrderApiController::class, 'index']);
-Route::post('/orders', [OrderApiController::class, 'store']);
-Route::get('/orders/{id}', [OrderApiController::class, 'show']);
-Route::post('/orders/{id}/pay-dp', [OrderApiController::class, 'uploadDpProof']);
-Route::post('/orders/{id}/pay-pelunasan', [OrderApiController::class, 'uploadPelunasanProof']);
-Route::post('/orders/{id}/confirm-installation', [OrderApiController::class, 'confirmInstallation']);
-Route::get('/orders/{id}/invoice', [OrderApiController::class, 'invoice']);
-
 // Log Transaksi Pembayaran
 Route::get('/payments', [PaymentApiController::class, 'index']);
 
@@ -76,6 +67,9 @@ Route::middleware('throttle:15,1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/auth/login', [AuthController::class, 'login']);
 
+    // Login Admin API (Mendapatkan Sanctum Bearer Token khusus role Admin)
+    Route::post('/admin/login', [AuthController::class, 'adminLogin']);
+
     // Login & Registrasi via Google OAuth
     Route::post('/auth/google/init', [AuthController::class, 'googleOAuthInit']);
     Route::post('/auth/google', [AuthController::class, 'googleAuth']);
@@ -97,8 +91,22 @@ Route::middleware('throttle:60,1')->get('/auth/google/status/{state}', [AuthCont
 
 // ==========================================================
 // 2. PROTECTED ROUTES (Wajib Login & Menggunakan Sanctum Bearer Token)
-// Sesi Akun & Profil Pengguna
 // ==========================================================
+
+// Pesanan / Purchase Order: Wajib Token Sanctum valid
+// - Customer hanya dapat mengakses pesanan miliknya sendiri
+// - Admin dapat melihat seluruh pesanan menggunakan token admin yang valid
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/orders', [OrderApiController::class, 'index']);
+    Route::post('/orders', [OrderApiController::class, 'store']);
+    Route::get('/orders/{id}', [OrderApiController::class, 'show']);
+    Route::post('/orders/{id}/pay-dp', [OrderApiController::class, 'uploadDpProof']);
+    Route::post('/orders/{id}/pay-pelunasan', [OrderApiController::class, 'uploadPelunasanProof']);
+    Route::post('/orders/{id}/confirm-installation', [OrderApiController::class, 'confirmInstallation']);
+    Route::get('/orders/{id}/invoice', [OrderApiController::class, 'invoice']);
+});
+
+// Sesi Akun & Profil Pengguna (Khusus Customer)
 Route::middleware(['auth:sanctum', 'api.customer'])->group(function () {
     // Sesi & Profil Pengguna
     Route::get('/me', [AuthController::class, 'me']);
